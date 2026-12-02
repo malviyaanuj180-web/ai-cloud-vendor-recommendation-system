@@ -1,0 +1,103 @@
+
+package com.cloudrecommendation.service;
+
+import com.cloudrecommendation.auth.dto.AuthResponse;
+import com.cloudrecommendation.auth.dto.LoginRequest;
+import com.cloudrecommendation.auth.dto.RegisterRequest;
+import com.cloudrecommendation.entity.User;
+import com.cloudrecommendation.repository.UserRepository;
+import com.cloudrecommendation.security.JwtService;
+
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class AuthService {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final AuthenticationManager authenticationManager;
+    private final UserDetailsService userDetailsService;
+    private final JwtService jwtService;
+
+    public AuthService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            AuthenticationManager authenticationManager,
+            UserDetailsService userDetailsService,
+            JwtService jwtService) {
+
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.authenticationManager = authenticationManager;
+        this.userDetailsService = userDetailsService;
+        this.jwtService = jwtService;
+    }
+
+    @Transactional
+    public AuthResponse register(RegisterRequest request) {
+
+        String email = request.getEmail().trim().toLowerCase();
+
+        if (userRepository.existsByEmail(email)) {
+            throw new IllegalArgumentException(
+                    "An account with this email already exists"
+            );
+        }
+
+        User user = new User();
+        user.setName(request.getName().trim());
+        user.setEmail(email);
+        user.setPassword(
+                passwordEncoder.encode(request.getPassword())
+        );
+
+        User savedUser = userRepository.save(user);
+
+        UserDetails userDetails =
+                userDetailsService.loadUserByUsername(savedUser.getEmail());
+
+        String token = jwtService.generateToken(userDetails);
+
+        return new AuthResponse(
+                token,
+                savedUser.getId(),
+                savedUser.getName(),
+                savedUser.getEmail()
+        );
+    }
+
+    public AuthResponse login(LoginRequest request) {
+
+        String email = request.getEmail().trim().toLowerCase();
+
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(
+                        email,
+                        request.getPassword()
+                )
+        );
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "User account not found"
+                ));
+
+        UserDetails userDetails =
+                userDetailsService.loadUserByUsername(email);
+
+        String token = jwtService.generateToken(userDetails);
+
+        return new AuthResponse(
+                token,
+                user.getId(),
+                user.getName(),
+                user.getEmail()
+        );
+    }
+}
