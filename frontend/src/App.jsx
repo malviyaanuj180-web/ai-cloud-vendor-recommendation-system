@@ -1,16 +1,33 @@
 import Dashboard from "./components/dashboard.jsx";
-import SetupGuide from "./components/setupguide.jsx";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { languages } from "./i18n";
 import {
   Navigate,
   Route,
   Routes,
+  useLocation,
   useNavigate,
 } from "react-router-dom";
 import Auth from "./components/Auth.jsx";
+import {
+  LOGOUT_EVENT,
+  clearSession,
+  getStoredUser,
+  getToken,
+  me,
+  saveSession,
+} from "./api/client.js";
 import "./App.css";
+
+function RequireAuth({ user, children }) {
+  const location = useLocation();
+  if (!user) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+  return children;
+}
+
 const features = [
   {
     icon: "✳",
@@ -28,65 +45,6 @@ const features = [
     descriptionKey: "performanceInsightsDesc",
   },
 ];
-const providers = [
-  {
-    name: "AWS",
-    fullName: "Amazon Web Services",
-    description: "Explore services and infrastructure options.",
-    icon: "a",
-    className: "aws-logo",
-  },
-  {
-    name: "Microsoft Azure",
-    fullName: "Microsoft cloud platform",
-    description: "Explore cloud services and deployment options.",
-    icon: "▦",
-    className: "azure-logo",
-  },
-  {
-    name: "Google Cloud",
-    fullName: "Google cloud platform",
-    description: "Explore computing, storage, and data services.",
-    icon: "G",
-    className: "google-logo",
-  },
-  {
-    name: "Oracle Cloud",
-    fullName: "Oracle Cloud Infrastructure (OCI)",
-    description: "Explore cloud infrastructure, databases, and enterprise services.",
-    icon: "O",
-    className: "oracle-logo",
-  },
-  {
-    name: "IBM Cloud",
-    fullName: "IBM Cloud",
-    description: "Explore enterprise cloud, AI, and hybrid cloud services.",
-    icon: "IBM",
-    className: "ibm-logo",
-  },
-  {
-    name: "DigitalOcean",
-    fullName: "DigitalOcean Cloud",
-    description: "Explore developer-friendly cloud computing and hosting.",
-    icon: "D",
-    className: "digitalocean-logo",
-  },
-  {
-    name: "Akamai Cloud",
-    fullName: "Akamai Cloud Computing",
-    description: "Explore cloud computing and globally distributed infrastructure.",
-    icon: "A",
-    className: "akamai-logo",
-  },
-  {
-    name: "Alibaba Cloud",
-    fullName: "Alibaba Cloud",
-    description: "Explore cloud computing, storage, and data solutions.",
-    icon: "A",
-    className: "alibaba-logo",
-  },
-];
-
 
 function App() {
   const { t, i18n } = useTranslation();
@@ -102,27 +60,64 @@ const [languageOpen, setLanguageOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
 
-  const [user, setUser] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("cloudwiseUser")) || null;
-    } catch {
-      return null;
-    }
-  });
+  const [user, setUser] = useState(() =>
+    // A session is only valid with a JWT; old demo sessions are ignored.
+    getToken() ? getStoredUser() : null
+  );
 
   const navigate = useNavigate();
 
-  // Demo frontend session only; connect real authentication later.
-  const handleLogin = (userData) => {
+  // Validate the stored token once on load; drop the session if it is invalid.
+  useEffect(() => {
+    if (!getToken()) {
+      localStorage.removeItem("cloudwiseUser");
+      return;
+    }
+
+    let cancelled = false;
+    me()
+      .then((profile) => {
+        if (cancelled || !profile) return;
+        const refreshed = {
+          id: profile.id,
+          name: profile.name,
+          email: profile.email,
+          created_at: profile.created_at,
+        };
+        saveSession(null, refreshed);
+        setUser(refreshed);
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        // Network errors (backend asleep) keep the session; auth errors drop it.
+        if (error?.status === 401 || error?.status === 403) {
+          clearSession();
+          setUser(null);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Any authenticated call that gets a 401 dispatches this event.
+  useEffect(() => {
+    const onForcedLogout = () => setUser(null);
+    window.addEventListener(LOGOUT_EVENT, onForcedLogout);
+    return () => window.removeEventListener(LOGOUT_EVENT, onForcedLogout);
+  }, []);
+
+  const handleLogin = (userData, token) => {
+    saveSession(token, userData);
     setUser(userData);
-    localStorage.setItem("cloudwiseUser", JSON.stringify(userData));
   };
 
   const handleLogout = () => {
     setUser(null);
     setProfileOpen(false);
     setMenuOpen(false);
-    localStorage.removeItem("cloudwiseUser");
+    clearSession();
     navigate("/");
   };
 
@@ -473,7 +468,7 @@ const [languageOpen, setLanguageOpen] = useState(false);
 
           <div className="features-grid">
             {features.map((feature, index) => (
-              <article className="feature-card" key={feature.title}>
+              <article className="feature-card" key={feature.titleKey}>
                 <div className={`feature-icon feature-icon-${index + 1}`}>
                   {feature.icon}
                 </div>
@@ -543,17 +538,14 @@ const [languageOpen, setLanguageOpen] = useState(false);
         element={<Auth onLogin={handleLogin} />}
       />
 
-      
-<Route
-  path="/dashboard"
-  element={
-    user ? (
-      <Dashboard user={user} onLogout={handleLogout} />
-    ) : (
-      <Navigate to="/login" replace />
-    )
-  }
-/>
+      <Route
+        path="/dashboard"
+        element={
+          <RequireAuth user={user}>
+            <Dashboard user={user} onLogout={handleLogout} />
+          </RequireAuth>
+        }
+      />
 
 
       <Route path="*" element={<Navigate to="/" replace />} />

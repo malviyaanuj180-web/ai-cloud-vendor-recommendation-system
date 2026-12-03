@@ -1,12 +1,30 @@
-﻿target/
+﻿# Java / Maven
+target/
+*.class
+*.jar
+!/.mvn/wrapper/maven-wrapper.jar
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Logs, backups and archives
 *.log
+*.bak
+*_backup.java
+*.zip
+startup-log*.txt
+
+# Local env and secrets
 .env
 .env.*
 !.env.example
+frontend/.env.local
 application-local.properties
 application-secrets.properties
+
+# IDEs / OS
 .idea/
 .vscode/
-*.class
-
-*.bak
+.DS_Store
+Thumbs.db

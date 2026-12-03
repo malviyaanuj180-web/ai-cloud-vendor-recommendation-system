@@ -290,3 +290,135 @@
   color: #64748b;
   padding: 4px;
 }
+
+
+/* Inline errors, loading & demo helper */
+.auth-alert {
+  width: 100%;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+
+.auth-form label.has-error input {
+  border-color: #ef4444;
+  background: #fffafa;
+}
+
+.auth-field-error {
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.auth-field-hint {
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.auth-primary:disabled {
+  opacity: 0.7;
+  cursor: wait;
+  transform: none;
+}
+
+.auth-loading-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.auth-spin {
+  animation: auth-spin 0.85s linear infinite;
+}
+
+@keyframes auth-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.auth-demo-box {
+  width: 100%;
+  margin-top: 20px;
+  padding: 12px 14px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  background: #f8fbff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-sizing: border-box;
+}
+
+.auth-demo-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.auth-demo-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #1e3a8a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.auth-demo-info small {
+  color: #64748b;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.auth-demo-info code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: #e2e8f0;
+  color: #1e293b;
+  font-size: 11px;
+}
+
+.auth-demo-button {
+  flex-shrink: 0;
+  padding: 8px 12px;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.auth-demo-button:hover:not(:disabled) {
+  background: #dbeafe;
+  border-color: #93c5fd;
+}
+
+.auth-demo-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+@media (max-width: 460px) {
+  .auth-demo-box {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .auth-demo-button {
+    width: 100%;
+  }
+}

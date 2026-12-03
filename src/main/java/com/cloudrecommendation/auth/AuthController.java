@@ -1,4 +1,3 @@
-
 package com.cloudrecommendation.auth;
 
 import com.cloudrecommendation.auth.dto.AuthResponse;
@@ -7,86 +6,64 @@ import com.cloudrecommendation.auth.dto.RegisterRequest;
 import com.cloudrecommendation.entity.User;
 import com.cloudrecommendation.repository.UserRepository;
 import com.cloudrecommendation.service.AuthService;
-
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.AuthenticationException;import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
-import java.util.Map;
+import java.time.LocalDateTime;
 
 @RestController
 @RequestMapping("/api/auth")
-@CrossOrigin(origins = "http://localhost:5173")
+@Tag(name = "Authentication", description = "Account registration, JWT login and profile lookup")
 public class AuthController {
+
+    public record MeResponse(Long id, String name, String email, LocalDateTime createdAt) {
+    }
 
     private final AuthService authService;
     private final UserRepository userRepository;
 
-    public AuthController(
-            AuthService authService,
-            UserRepository userRepository) {
+    public AuthController(AuthService authService, UserRepository userRepository) {
         this.authService = authService;
         this.userRepository = userRepository;
     }
 
     @PostMapping("/register")
-    public ResponseEntity<?> register(
-            @Valid @RequestBody RegisterRequest request) {
-
+    @Operation(summary = "Create a new account and return a JWT")
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
         try {
-            AuthResponse response = authService.register(request);
-
-            return ResponseEntity.status(HttpStatus.CREATED)
-                    .body(response);
-
+            return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request));
         } catch (IllegalArgumentException ex) {
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(Map.of("message", ex.getMessage()));
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage());
         }
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(
-            @Valid @RequestBody LoginRequest request) {
-
-        try {
-            AuthResponse response = authService.login(request);
-
-            return ResponseEntity.ok(response);
-
-        } catch (AuthenticationException ex) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of(
-                            "message",
-                            "Invalid email or password"
-                    ));
-        }
+    @Operation(summary = "Sign in with email and password and return a JWT")
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+        return ResponseEntity.ok(authService.login(request));
     }
 
     @GetMapping("/me")
-    public ResponseEntity<?> getCurrentUser(
-            @AuthenticationPrincipal UserDetails principal) {
-
+    @Operation(summary = "Return the currently authenticated user's profile")
+    @SecurityRequirement(name = "bearerAuth")
+    public MeResponse me(@AuthenticationPrincipal UserDetails principal) {
         if (principal == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("message", "Authentication required"));
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication required");
         }
-
-        return userRepository.findByEmail(principal.getUsername())
-                .<ResponseEntity<?>>map(user ->
-                        ResponseEntity.ok(Map.of(
-                                "id", user.getId(),
-                                "name", user.getName(),
-                                "email", user.getEmail()
-                        ))
-                )
-                .orElseGet(() ->
-                        ResponseEntity.status(HttpStatus.NOT_FOUND)
-                                .body(Map.of("message", "User not found"))
-                );
+        User user = userRepository.findByEmail(principal.getUsername())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        return new MeResponse(user.getId(), user.getName(), user.getEmail(), user.getCreatedAt());
     }
 }

@@ -1,4 +1,4 @@
-﻿
+
 import { useLocation, useNavigate } from "react-router-dom";
 import "./setupguide.css";
 
@@ -276,7 +276,7 @@ console.log("Selected guide:", guide.providerName, guide.serviceName);
             )
           }
         >
-          Read official documentation â†—
+          Read official documentation ↗
         </button>
       </section>
     </main>

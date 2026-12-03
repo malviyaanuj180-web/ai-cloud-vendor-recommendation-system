@@ -1,0 +1,51 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: cloud_recommendation_db
+      MYSQL_ROOT_PASSWORD: ${MYSQLPASSWORD:-cloudwise_dev_password}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQLPASSWORD:-cloudwise_dev_password}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      MYSQLHOST: mysql
+      MYSQLPORT: 3306
+      MYSQLDATABASE: cloud_recommendation_db
+      MYSQLUSER: root
+      MYSQLPASSWORD: ${MYSQLPASSWORD:-cloudwise_dev_password}
+      MYSQL_SSL_MODE: DISABLED
+      APP_JWT_SECRET: ${APP_JWT_SECRET:-Y2xvdWR3aXNlLWRvY2tlci1kZXYtc2VjcmV0LWtleS0yMDI2LWNoYW5nZS1pbi1wcm9k}
+      APP_CORS_ORIGINS: http://localhost:5173,http://localhost:3000,http://localhost:80
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      DEMO_USER_ENABLED: "true"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  mysql_data:

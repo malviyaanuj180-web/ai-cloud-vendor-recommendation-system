@@ -1,0 +1,170 @@
+package com.cloudrecommendation;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import static org.hamcrest.Matchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class ApiIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper mapper;
+
+    @Test
+    void publicCatalogHealthAndOptionsWork() throws Exception {
+        mockMvc.perform(get("/api/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+
+        mockMvc.perform(get("/api/providers"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.providers", hasSize(8)))
+                .andExpect(jsonPath("$.catalog_version").isNotEmpty());
+
+        mockMvc.perform(get("/api/meta/options"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.workloads", hasSize(7)));
+    }
+
+    @Test
+    void historyRequiresAuthentication() throws Exception {
+        mockMvc.perform(get("/api/history"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/auth/me"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void endToEndAuthRecommendationsHistoryAiAndExports() throws Exception {
+        // 1. Register user A
+        MvcResult regA = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Alice Dev","email":"alice@example.com","password":"password123"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.token").isNotEmpty())
+                .andExpect(jsonPath("$.token_type").value("Bearer"))
+                .andReturn();
+        String tokenA = mapper.readTree(regA.getResponse().getContentAsString()).get("token").asText();
+
+        // 2. /api/auth/me returns profile
+        mockMvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("alice@example.com"));
+
+        // 3. Run recommendation as user A -> persisted to A's history
+        String recBody = """
+                {
+                  "workload":"Machine Learning",
+                  "budget":500,
+                  "cpu":4,
+                  "ram":16,
+                  "storage":250,
+                  "traffic":"High",
+                  "priority":"Performance",
+                  "region":"India",
+                  "commitment":"1-year"
+                }
+                """;
+        mockMvc.perform(post("/api/recommendations")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(recBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.results", hasSize(8)))
+                .andExpect(jsonPath("$.summary.best_match").isNotEmpty());
+
+        // 4. User A sees 1 history record and stats
+        MvcResult histRes = mockMvc.perform(get("/api/history").header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].source").value("form"))
+                .andReturn();
+        long historyId = mapper.readTree(histRes.getResponse().getContentAsString()).get(0).get("id").asLong();
+
+        mockMvc.perform(get("/api/history/stats").header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total_runs").value(1));
+
+        // 5. User B cannot see or delete User A's history
+        MvcResult regB = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Bob Ops","email":"bob@example.com","password":"password123"}
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String tokenB = mapper.readTree(regB.getResponse().getContentAsString()).get("token").asText();
+
+        mockMvc.perform(get("/api/history").header("Authorization", "Bearer " + tokenB))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+
+        mockMvc.perform(delete("/api/history/" + historyId).header("Authorization", "Bearer " + tokenB))
+                .andExpect(status().isNotFound());
+
+        // 6. Cost estimate
+        mockMvc.perform(post("/api/cost-estimate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"provider":"AWS","cpu":2,"ram":4,"instances":2,"hours_per_day":24,"storage":100,"database_storage":50,"outbound_gb":200,"commitment":"1-year"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.provider").value("aws"))
+                .andExpect(jsonPath("$.breakdown.discount", lessThan(0.0)));
+
+        // 7. AI Architect
+        mockMvc.perform(post("/api/ai/architect")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"prompt":"E-commerce web app for 30,000 users in India with product images, budget $250/month"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.source").value("rules"))
+                .andExpect(jsonPath("$.architecture.components", not(empty())))
+                .andExpect(jsonPath("$.recommendation.results", hasSize(8)));
+
+        // 8. Exports
+        mockMvc.perform(post("/api/export/terraform")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"provider":"aws","workload":"Web Application","budget":300,"cpu":4,"ram":8,"storage":100,"traffic":"Medium","priority":"Balanced","region":"India"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", containsString("cloudwise-aws-main.tf")))
+                .andExpect(content().string(containsString("aws_instance")));
+
+        mockMvc.perform(post("/api/export/report")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(recBody))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("# CloudWise Cloud Vendor Recommendation Report")));
+
+        // 9. Validation errors use structured ApiError shape
+        mockMvc.perform(post("/api/recommendations")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"workload":"","budget":-5,"cpu":0,"ram":0,"storage":0,"traffic":"","priority":""}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.errors.budget").isNotEmpty());
+    }
+}

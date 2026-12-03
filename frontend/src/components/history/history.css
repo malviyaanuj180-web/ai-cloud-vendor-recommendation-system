@@ -1,0 +1,78 @@
+.cw-history-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.cw-history-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  font-size: 12px;
+  color: #991b1b;
+}
+
+.cw-history-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cw-btn-sm {
+  padding: 6px 10px !important;
+  min-height: 32px !important;
+  font-size: 12px !important;
+  gap: 5px;
+}
+
+.cw-btn-danger {
+  border-color: #fecaca !important;
+  color: #b91c1c !important;
+}
+
+.cw-btn-danger:hover {
+  background: #fef2f2 !important;
+}
+
+.cw-history-specs {
+  font-size: 12px;
+  color: var(--cw-muted);
+  white-space: nowrap;
+}
+
+.cw-history-provider {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cw-history-provider strong {
+  font-size: 13px;
+}
+
+.cw-history-provider small {
+  color: var(--cw-muted);
+  font-size: 11px;
+}
+
+html[data-theme="dark"] .cw-history-confirm {
+  background: #331618;
+  border-color: #6b2429;
+  color: #fca5a5;
+}
+
+html[data-theme="dark"] .cw-btn-danger {
+  border-color: #6b2429 !important;
+  color: #fca5a5 !important;
+}
+
+html[data-theme="dark"] .cw-btn-danger:hover {
+  background: #331618 !important;
+}
