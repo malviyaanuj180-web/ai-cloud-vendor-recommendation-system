@@ -9,6 +9,14 @@
       name="description"
       content="Compare AWS, Azure, Google Cloud, OCI, IBM Cloud, DigitalOcean, Linode, and Alibaba Cloud with AI architecture recommendations, what-if scoring, cost projections, and Terraform export."
     />
+    <script>
+      (function () {
+        var t = localStorage.getItem("cloudwiseTheme");
+        if (t === "dark" || t === "light") {
+          document.documentElement.setAttribute("data-theme", t);
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1527,22 +1527,7 @@
   }
 }
 
-html[data-theme="dark"] body {
-  background: #0b1220 !important;
-}
-
-html[data-theme="dark"] .cw-layout,
-html[data-theme="dark"] .cw-main,
-html[data-theme="dark"] .cw-content,
-html[data-theme="dark"] .cw-sidebar,
-html[data-theme="dark"] .cw-topbar,
-html[data-theme="dark"] .cw-panel,
-html[data-theme="dark"] .cw-stat-card,
-html[data-theme="dark"] .cw-provider-card {
-  background: #111c2e !important;
-  color: #c8c8c9 !important;
-  border-color: #29384d !important;
-}
+/* Dark mode overrides live in src/dark-theme.css */
 
 .recommendation-panel {
   max-height: 360px;

@@ -1,0 +1,440 @@
+/* ==========================================================================
+   CloudWise Edge-to-Edge Dark Theme
+   Imported last in main.jsx so it cleanly overrides light-mode defaults
+   across html, body, #root, Dashboard, Landing, Auth, and Setup Guide.
+   ========================================================================== */
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  background-color: #090e1a;
+  color: #e2e8f0;
+  --cw-primary: #5b82ff;
+  --cw-primary-dark: #456bf2;
+  --cw-text: #f1f5f9;
+  --cw-muted: #94a3b8;
+  --cw-border: #1e2b42;
+  --cw-bg: #090e1a;
+  --cw-surface: #111a2e;
+  --cw-surface-elevated: #16223a;
+  --cw-chrome: #0d1424;
+}
+
+/* Edge-to-edge full viewport coverage — no white borders, margins, or overscroll */
+html[data-theme="dark"],
+html[data-theme="dark"] body,
+html[data-theme="dark"] #root {
+  background-color: #090e1a !important;
+  color: #e2e8f0;
+  min-height: 100vh;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+html[data-theme="dark"] ::selection {
+  background: rgba(91, 130, 255, 0.35);
+  color: #f8fafc;
+}
+
+/* Sleek dark scrollbars */
+html[data-theme="dark"] ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+html[data-theme="dark"] ::-webkit-scrollbar-track {
+  background: #090e1a;
+}
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #23324d;
+  border-radius: 999px;
+  border: 2px solid #090e1a;
+}
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: #33486d;
+}
+
+/* ---------- Dashboard Shell & Chrome ---------- */
+html[data-theme="dark"] .cw-layout,
+html[data-theme="dark"] .cw-main,
+html[data-theme="dark"] .cw-content,
+html[data-theme="dark"] .cw-dashboard,
+html[data-theme="dark"] .cw-dashboard-content {
+  background-color: #090e1a !important;
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .cw-sidebar {
+  background-color: #0d1424 !important;
+  border-right-color: #1e2b42 !important;
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .cw-topbar {
+  background-color: rgba(13, 20, 36, 0.92) !important;
+  backdrop-filter: blur(10px);
+  border-bottom-color: #1e2b42 !important;
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .cw-footer {
+  background-color: #0d1424 !important;
+  border-top-color: #1e2b42 !important;
+  color: #94a3b8;
+}
+
+html[data-theme="dark"] .cw-brand,
+html[data-theme="dark"] .cw-page-heading h1,
+html[data-theme="dark"] .cw-section-heading h2,
+html[data-theme="dark"] .cw-breadcrumb strong,
+html[data-theme="dark"] .cw-user-info strong {
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .cw-nav-label,
+html[data-theme="dark"] .cw-breadcrumb,
+html[data-theme="dark"] .cw-workspace-status,
+html[data-theme="dark"] .cw-muted,
+html[data-theme="dark"] .cw-muted-label,
+html[data-theme="dark"] .cw-user-info > span,
+html[data-theme="dark"] .cw-page-heading > div > p:last-child,
+html[data-theme="dark"] .cw-section-heading p,
+html[data-theme="dark"] .cw-form-footnote,
+html[data-theme="dark"] .cw-disclaimer,
+html[data-theme="dark"] .cw-results-disclaimer {
+  color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .cw-nav-item {
+  color: #94a3b8;
+}
+html[data-theme="dark"] .cw-nav-item:hover {
+  background: #16223a;
+  color: #e2e8f0;
+}
+html[data-theme="dark"] .cw-nav-item.active {
+  background: rgba(91, 130, 255, 0.16);
+  color: #93b4ff;
+}
+
+html[data-theme="dark"] .cw-count {
+  background: #1a2744;
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .cw-help-card {
+  background: #131f38;
+  border: 1px solid #223252;
+  color: #cbd5e1;
+}
+html[data-theme="dark"] .cw-help-card strong {
+  color: #f1f5f9;
+}
+
+html[data-theme="dark"] .cw-user {
+  border-top-color: #1e2b42;
+}
+html[data-theme="dark"] .cw-avatar {
+  background: rgba(91, 130, 255, 0.2);
+  color: #93b4ff;
+}
+html[data-theme="dark"] .cw-logout,
+html[data-theme="dark"] .cw-menu-toggle {
+  color: #94a3b8;
+}
+
+/* Topbar icons & dropdowns */
+html[data-theme="dark"] .cw-topbar-icon,
+html[data-theme="dark"] .cw-topbar-profile,
+html[data-theme="dark"] .cw-notification-button {
+  background: #131e34;
+  border-color: #223252;
+  color: #cbd5e1;
+}
+html[data-theme="dark"] .cw-topbar-icon:hover,
+html[data-theme="dark"] .cw-topbar-profile:hover,
+html[data-theme="dark"] .cw-notification-button:hover {
+  background: #1a2946;
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .cw-notification-dropdown,
+html[data-theme="dark"] .cw-profile-dropdown,
+html[data-theme="dark"] .cw-setup-dialog {
+  background: #111a2e !important;
+  border: 1px solid #243554 !important;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55) !important;
+  color: #e2e8f0;
+}
+html[data-theme="dark"] .cw-notification-heading,
+html[data-theme="dark"] .cw-profile-divider {
+  border-color: #1f2e48;
+  color: #f1f5f9;
+}
+html[data-theme="dark"] .cw-notification-item {
+  border-bottom-color: #1d2a42;
+  color: #cbd5e1;
+}
+html[data-theme="dark"] .cw-notification-item.is-unread {
+  background: rgba(91, 130, 255, 0.1);
+}
+html[data-theme="dark"] .cw-profile-details strong {
+  color: #f8fafc;
+}
+
+/* ---------- Cards, Panels, Stats, Charts ---------- */
+html[data-theme="dark"] .cw-panel,
+html[data-theme="dark"] .cw-stat-card,
+html[data-theme="dark"] .cw-provider-card,
+html[data-theme="dark"] .cw-action-card,
+html[data-theme="dark"] .cw-recommendation-card,
+html[data-theme="dark"] .cw-best-card,
+html[data-theme="dark"] .cw-featured-card,
+html[data-theme="dark"] .cw-alternative-card,
+html[data-theme="dark"] .cw-cost-panel,
+html[data-theme="dark"] .cw-table-panel,
+html[data-theme="dark"] .cw-settings,
+html[data-theme="dark"] .chart-card,
+html[data-theme="dark"] .cw-rec-chart-card,
+html[data-theme="dark"] .cw-arch-card,
+html[data-theme="dark"] .cw-ai-mini-card,
+html[data-theme="dark"] .provider-detail-hero,
+html[data-theme="dark"] .provider-info-panel,
+html[data-theme="dark"] .provider-overview-panel,
+html[data-theme="dark"] .provider-pricing-panel,
+html[data-theme="dark"] .provider-service-card {
+  background: #111a2e !important;
+  border-color: #1f2d45 !important;
+  color: #e2e8f0 !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28);
+}
+
+html[data-theme="dark"] .cw-provider-card:hover,
+html[data-theme="dark"] .cw-action-card:hover,
+html[data-theme="dark"] .cw-alternative-card:hover {
+  background: #16223a !important;
+  border-color: #31476e !important;
+}
+
+html[data-theme="dark"] .cw-stat-icon,
+html[data-theme="dark"] .cw-action-icon,
+html[data-theme="dark"] .chart-icon,
+html[data-theme="dark"] .cw-tips-icon {
+  background: rgba(91, 130, 255, 0.16) !important;
+  color: #93b4ff !important;
+}
+
+html[data-theme="dark"] .cw-stat-card strong,
+html[data-theme="dark"] .cw-provider-card strong,
+html[data-theme="dark"] .cw-action-card strong,
+html[data-theme="dark"] .cw-best-title,
+html[data-theme="dark"] .cw-best-provider,
+html[data-theme="dark"] .cw-recommended-cloud-name,
+html[data-theme="dark"] .cw-cost-value,
+html[data-theme="dark"] .cw-result-cost,
+html[data-theme="dark"] .cw-alternative-top strong,
+html[data-theme="dark"] .cw-saved-info strong,
+html[data-theme="dark"] .chart-card h3,
+html[data-theme="dark"] .cw-panel h2,
+html[data-theme="dark"] .cw-panel h3,
+html[data-theme="dark"] .cw-tip strong {
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .cw-stat-card span,
+html[data-theme="dark"] .cw-provider-card p,
+html[data-theme="dark"] .cw-action-card p,
+html[data-theme="dark"] .cw-best-description,
+html[data-theme="dark"] .cw-alternative-description,
+html[data-theme="dark"] .cw-tip p,
+html[data-theme="dark"] .chart-description,
+html[data-theme="dark"] .chart-footnote,
+html[data-theme="dark"] .provider-overview-text,
+html[data-theme="dark"] .provider-service-card p {
+  color: #94a3b8 !important;
+}
+
+/* Nested boxes inside panels */
+html[data-theme="dark"] .cw-tip,
+html[data-theme="dark"] .cw-saved-item,
+html[data-theme="dark"] .cw-empty,
+html[data-theme="dark"] .cw-estimate,
+html[data-theme="dark"] .cw-direct-cost,
+html[data-theme="dark"] .cw-workload-overview,
+html[data-theme="dark"] .cw-weights-box,
+html[data-theme="dark"] .cw-theme-option,
+html[data-theme="dark"] .cw-ai-example-chip,
+html[data-theme="dark"] .provider-best-for {
+  background: #16223a !important;
+  border-color: #253654 !important;
+  color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] .cw-theme-option.active {
+  background: rgba(91, 130, 255, 0.16) !important;
+  border-color: #5b82ff !important;
+}
+html[data-theme="dark"] .cw-theme-option small {
+  color: #94a3b8 !important;
+}
+
+/* Form controls */
+html[data-theme="dark"] .cw-layout input,
+html[data-theme="dark"] .cw-layout select,
+html[data-theme="dark"] .cw-layout textarea,
+html[data-theme="dark"] .auth-form input {
+  background: #0d1526 !important;
+  border-color: #263754 !important;
+  color: #f1f5f9 !important;
+}
+html[data-theme="dark"] .cw-layout input:focus,
+html[data-theme="dark"] .cw-layout select:focus,
+html[data-theme="dark"] .cw-layout textarea:focus,
+html[data-theme="dark"] .auth-form input:focus {
+  border-color: #5b82ff !important;
+  box-shadow: 0 0 0 3px rgba(91, 130, 255, 0.2) !important;
+}
+html[data-theme="dark"] .cw-field > span,
+html[data-theme="dark"] .cw-field label {
+  color: #cbd5e1 !important;
+}
+
+/* Buttons */
+html[data-theme="dark"] .cw-outline,
+html[data-theme="dark"] .cw-save-button,
+html[data-theme="dark"] .cw-setup-button,
+html[data-theme="dark"] .provider-back-button,
+html[data-theme="dark"] .cw-switch-account {
+  background: #16223a !important;
+  border-color: #2a3c5c !important;
+  color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .cw-outline:hover,
+html[data-theme="dark"] .cw-save-button:hover,
+html[data-theme="dark"] .cw-setup-button:hover,
+html[data-theme="dark"] .provider-back-button:hover {
+  background: #1f3050 !important;
+  border-color: #3d5785 !important;
+  color: #ffffff !important;
+}
+
+/* Tables */
+html[data-theme="dark"] .cw-table-wrap {
+  border-color: #1f2d45 !important;
+  background: #111a2e !important;
+}
+html[data-theme="dark"] .cw-table th {
+  background: #16223a !important;
+  color: #94a3b8 !important;
+  border-bottom-color: #243554 !important;
+}
+html[data-theme="dark"] .cw-table td {
+  color: #e2e8f0 !important;
+  border-bottom-color: #1b2840 !important;
+}
+html[data-theme="dark"] .cw-table tbody tr:hover {
+  background: rgba(91, 130, 255, 0.08) !important;
+}
+
+/* Score tracks & badges */
+html[data-theme="dark"] .cw-metric-track,
+html[data-theme="dark"] .cw-fit-track,
+html[data-theme="dark"] .cw-score-bar-track {
+  background: #1e2d48 !important;
+}
+html[data-theme="dark"] .cw-score-circle-inner,
+html[data-theme="dark"] .cw-match-circle-inner,
+html[data-theme="dark"] .cw-score-inner {
+  background: #111a2e !important;
+  color: #f8fafc !important;
+}
+
+/* Recharts dark readability */
+html[data-theme="dark"] .recharts-cartesian-grid line {
+  stroke: #1f2e48 !important;
+}
+html[data-theme="dark"] .recharts-polar-grid-concentric-polygon,
+html[data-theme="dark"] .recharts-polar-grid-angle line {
+  stroke: #263754 !important;
+}
+html[data-theme="dark"] .recharts-text,
+html[data-theme="dark"] .recharts-legend-item-text {
+  fill: #94a3b8 !important;
+  color: #94a3b8 !important;
+}
+html[data-theme="dark"] .recharts-default-tooltip {
+  background-color: #0d1526 !important;
+  border-color: #263754 !important;
+  color: #f1f5f9 !important;
+  border-radius: 10px !important;
+}
+
+/* ---------- Landing Page (.app), Auth Page, Setup Guide ---------- */
+html[data-theme="dark"] .app {
+  --navy: #f1f5f9;
+  --muted: #94a3b8;
+  --pale-blue: #131f38;
+  --border: #1f2d45;
+  background: #090e1a !important;
+  color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] .brand,
+html[data-theme="dark"] .nav-links a,
+html[data-theme="dark"] .hero h1,
+html[data-theme="dark"] .section-title,
+html[data-theme="dark"] .feature-card h3,
+html[data-theme="dark"] .smart-rec-details strong {
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .dashboard-card,
+html[data-theme="dark"] .feature-card,
+html[data-theme="dark"] .metric-card,
+html[data-theme="dark"] .language-menu,
+html[data-theme="dark"] .profile-dropdown {
+  background: #111a2e !important;
+  border-color: #1f2d45 !important;
+  color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] .dashboard-intro,
+html[data-theme="dark"] .smart-rec-icon,
+html[data-theme="dark"] .smart-rec-provider {
+  background: #16223a !important;
+  border-color: #263754 !important;
+  color: #93b4ff !important;
+}
+html[data-theme="dark"] .smart-recommendation-row {
+  border-bottom-color: #1e2c44 !important;
+}
+
+html[data-theme="dark"] .auth-page {
+  background: radial-gradient(circle at top, #152342 0%, #090e1a 65%) !important;
+  color: #e2e8f0;
+}
+html[data-theme="dark"] .auth-card {
+  background: #111a2e !important;
+  border: 1px solid #1f2d45 !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5) !important;
+  color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .auth-card h1,
+html[data-theme="dark"] .auth-brand {
+  color: #f8fafc !important;
+}
+html[data-theme="dark"] .auth-subtitle,
+html[data-theme="dark"] .auth-footer {
+  color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .setup-page,
+html[data-theme="dark"] .setup-guide-page {
+  background: #090e1a !important;
+  color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .setup-card,
+html[data-theme="dark"] .setup-section {
+  background: #111a2e !important;
+  border-color: #1f2d45 !important;
+  color: #e2e8f0 !important;
+}
