@@ -42,7 +42,14 @@ import {
   WEIGHT_LABELS,
   buildRecommendationRequest,
 } from "../../lib/options.js";
-import { CHART_COLORS, formatUSD } from "../../lib/format.js";
+import {
+  CHART_COLORS,
+  convertFromUsd,
+  formatConverted,
+  formatUSD,
+  getActiveCurrency,
+  getCurrencyInfo,
+} from "../../lib/format.js";
 import { buildShareUrl } from "../../utils/shareLink.js";
 import {
   PageHeading,
@@ -134,6 +141,10 @@ export default function RecommendationsPage({
   const topThree = results.slice(0, 3);
   const budgetValue = Number(response?.input?.budget ?? form.budget) || 0;
 
+  const activeCurrency = getActiveCurrency();
+  const currencyInfo = getCurrencyInfo(activeCurrency);
+  const budgetLineValue = convertFromUsd(budgetValue);
+
   // Build RadarChart data for top 3 capabilities
   const radarData = CAPABILITY_AXES.map((axis) => {
     const row = { metric: axis.label };
@@ -143,23 +154,23 @@ export default function RecommendationsPage({
     return row;
   });
 
-  // Build stacked BarChart data for cost_breakdown
+  // Build stacked BarChart data for cost_breakdown (converted to active display currency)
   const costBreakdownData = results.map((item) => ({
     provider: item.short_name || item.provider,
-    Compute: Math.max(0, Number(item.cost_breakdown?.compute) || 0),
-    Memory: Math.max(0, Number(item.cost_breakdown?.memory) || 0),
-    Storage: Math.max(0, Number(item.cost_breakdown?.storage) || 0),
-    Egress: Math.max(0, Number(item.cost_breakdown?.egress) || 0),
+    Compute: convertFromUsd(Math.max(0, Number(item.cost_breakdown?.compute) || 0)),
+    Memory: convertFromUsd(Math.max(0, Number(item.cost_breakdown?.memory) || 0)),
+    Storage: convertFromUsd(Math.max(0, Number(item.cost_breakdown?.storage) || 0)),
+    Egress: convertFromUsd(Math.max(0, Number(item.cost_breakdown?.egress) || 0)),
   }));
 
-  // Build 12-month LineChart projection data for top 3
+  // Build 12-month LineChart projection data for top 3 (converted to active display currency)
   const projectionData = Array.from({ length: 12 }, (_, idx) => {
     const month = idx + 1;
     const row = { month: `M${month}` };
     topThree.forEach((item) => {
       const point = item.cost_projection?.find((p) => p.month === month) || item.cost_projection?.[idx];
       if (point) {
-        row[item.short_name || item.provider] = Number(point.cost) || 0;
+        row[item.short_name || item.provider] = convertFromUsd(Number(point.cost) || 0);
       }
     });
     return row;
@@ -636,14 +647,14 @@ export default function RecommendationsPage({
             {/* 2. Stacked BarChart: Cost breakdown per provider */}
             <article className="cw-rec-chart-card">
               <h3>Monthly cost breakdown</h3>
-              <p className="cw-rec-chart-sub">Compute, memory, storage &amp; egress (USD/mo)</p>
+              <p className="cw-rec-chart-sub">Compute, memory, storage &amp; egress ({activeCurrency}/mo)</p>
               <div className="cw-rec-chart-box">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={costBreakdownData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                     <XAxis dataKey="provider" tick={{ fontSize: 11, fill: "#64748b" }} />
-                    <YAxis tickFormatter={(v) => `$${v}`} tick={{ fontSize: 11, fill: "#64748b" }} width={48} />
-                    <Tooltip formatter={(value) => formatUSD(value)} />
+                    <YAxis tickFormatter={(v) => `${currencyInfo.symbol}${v}`} tick={{ fontSize: 11, fill: "#64748b" }} width={58} />
+                    <Tooltip formatter={(value) => formatConverted(value)} />
                     <Legend wrapperStyle={{ fontSize: 12 }} />
                     <Bar dataKey="Compute" stackId="a" fill="#315be8" />
                     <Bar dataKey="Memory" stackId="a" fill="#8b5cf6" />
@@ -665,12 +676,12 @@ export default function RecommendationsPage({
                   <LineChart data={projectionData} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                     <XAxis dataKey="month" tick={{ fontSize: 11, fill: "#64748b" }} />
-                    <YAxis tickFormatter={(v) => `$${v}`} tick={{ fontSize: 11, fill: "#64748b" }} width={50} />
-                    <Tooltip formatter={(value) => formatUSD(value)} />
+                    <YAxis tickFormatter={(v) => `${currencyInfo.symbol}${v}`} tick={{ fontSize: 11, fill: "#64748b" }} width={60} />
+                    <Tooltip formatter={(value) => formatConverted(value)} />
                     <Legend wrapperStyle={{ fontSize: 12 }} />
-                    {budgetValue > 0 && (
+                    {budgetLineValue > 0 && (
                       <ReferenceLine
-                        y={budgetValue}
+                        y={budgetLineValue}
                         stroke="#ef4444"
                         strokeDasharray="4 4"
                         label={{ value: `Budget ${formatUSD(budgetValue)}`, fill: "#ef4444", fontSize: 11, position: "insideTopRight" }}

@@ -142,6 +142,7 @@ export const me = () => request("/api/auth/me", { auth: "required" });
 // Catalog
 export const getProviders = () => request("/api/providers");
 export const getOptions = () => request("/api/meta/options");
+export const getCurrencies = () => request("/api/meta/currencies");
 export const health = () => request("/api/health");
 
 // Recommendations & cost

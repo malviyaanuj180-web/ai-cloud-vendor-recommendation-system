@@ -38,6 +38,11 @@ class ApiIntegrationTest {
         mockMvc.perform(get("/api/meta/options"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.workloads", hasSize(7)));
+
+        mockMvc.perform(get("/api/meta/currencies"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.base").value("USD"))
+                .andExpect(jsonPath("$.currencies", hasSize(8)));
     }
 
     @Test

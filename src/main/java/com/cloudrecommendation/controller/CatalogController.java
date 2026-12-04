@@ -1,5 +1,7 @@
 package com.cloudrecommendation.controller;
 
+import com.cloudrecommendation.catalog.CurrencyService;
+import com.cloudrecommendation.catalog.CurrencyService.CurrenciesResponse;
 import com.cloudrecommendation.catalog.Options;
 import com.cloudrecommendation.catalog.ProviderCatalog;
 import com.cloudrecommendation.catalog.ProviderProfile;
@@ -11,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@Tag(name = "Catalog", description = "Provider reference catalogue and supported option values")
+@Tag(name = "Catalog", description = "Provider reference catalogue, live exchange rates and supported options")
 public class CatalogController {
 
     public record ProvidersResponse(
@@ -30,9 +32,11 @@ public class CatalogController {
     }
 
     private final ProviderCatalog catalog;
+    private final CurrencyService currencyService;
 
-    public CatalogController(ProviderCatalog catalog) {
+    public CatalogController(ProviderCatalog catalog, CurrencyService currencyService) {
         this.catalog = catalog;
+        this.currencyService = currencyService;
     }
 
     @GetMapping("/api/providers")
@@ -47,5 +51,11 @@ public class CatalogController {
     public OptionsResponse options() {
         return new OptionsResponse(
                 Options.WORKLOADS, Options.TRAFFIC, Options.PRIORITIES, Options.REGIONS, Options.COMMITMENTS);
+    }
+
+    @GetMapping("/api/meta/currencies")
+    @Operation(summary = "List supported display currencies with live USD exchange rates")
+    public CurrenciesResponse currencies() {
+        return currencyService.getCurrencies();
     }
 }

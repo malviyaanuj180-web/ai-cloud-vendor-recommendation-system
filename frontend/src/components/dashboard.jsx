@@ -16,7 +16,7 @@ import {
   Field,
   EmptyState,
 } from "./ui/index.js";
-import { getOptions, recommend } from "../api/client.js";
+import { getCurrencies, getOptions, recommend } from "../api/client.js";
 import {
   DEFAULT_OPTIONS,
   DEFAULT_WEIGHTS,
@@ -26,7 +26,13 @@ import {
   validateRecommendationRequest,
 } from "../lib/options.js";
 import { decodeShare } from "../utils/shareLink.js";
-import { formatUSD } from "../lib/format.js";
+import {
+  DEFAULT_CURRENCIES,
+  formatUSD,
+  getActiveCurrency,
+  setActiveCurrency,
+  setCurrencyCatalog,
+} from "../lib/format.js";
 import "./dashboard.css";
 
 const navItems = [
@@ -47,6 +53,9 @@ export default function Dashboard({ user, onLogout }) {
   const [theme, setTheme] = useState(
     () => localStorage.getItem("cloudwiseTheme") || "light"
   );
+  const [currency, setCurrency] = useState(() => getActiveCurrency());
+  const [currencies, setCurrencies] = useState(DEFAULT_CURRENCIES);
+  const [fxSource, setFxSource] = useState("reference");
   const [page, setPage] = useState("overview");
   const [selectedProvider, setSelectedProvider] = useState(null);
   const [setupProvider, setSetupProvider] = useState(null);
@@ -155,10 +164,28 @@ export default function Dashboard({ user, onLogout }) {
       .catch(() => {
         // Offline / cold-start fallback already populated
       });
+    getCurrencies()
+      .then((data) => {
+        if (!cancelled && Array.isArray(data?.currencies) && data.currencies.length > 0) {
+          setCurrencyCatalog(data.currencies);
+          setCurrencies(data.currencies);
+          setFxSource(data.source || "reference");
+        }
+      })
+      .catch(() => {
+        // Fallback reference exchange rates already active.
+      });
+
     return () => {
       cancelled = true;
     };
   }, []);
+
+  const handleCurrencyChange = (nextCode) => {
+    const resolved = setActiveCurrency(nextCode);
+    setCurrency(resolved);
+    showToast(`Display currency switched to ${resolved}`);
+  };
 
   const runRecommendations = useCallback(async (targetForm, targetWeights) => {
     const payload = buildRecommendationRequest(targetForm, targetWeights);
@@ -386,6 +413,20 @@ export default function Dashboard({ user, onLogout }) {
           </div>
 
           <div className="cw-topbar-actions">
+            <select
+              className="cw-currency-select"
+              aria-label="Display currency"
+              title="Switch display currency"
+              value={currency}
+              onChange={(e) => handleCurrencyChange(e.target.value)}
+            >
+              {currencies.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.symbol} {c.code}
+                </option>
+              ))}
+            </select>
+
             <div className="cw-notification-wrapper">
               <button
                 type="button"
@@ -483,7 +524,7 @@ export default function Dashboard({ user, onLogout }) {
           </div>
         </header>
 
-        <main className="cw-content">
+        <main className="cw-content" key={currency}>
           {page === "overview" && (
             <OverviewPage
               savedCount={saved.length}
@@ -843,6 +884,24 @@ export default function Dashboard({ user, onLogout }) {
 
                 <Field label="Email address">
                   <input value={user?.email || ""} readOnly />
+                </Field>
+
+                <SectionHeading title="Display currency" />
+
+                <Field
+                  label={`Preferred currency (${fxSource === "live" ? "live daily FX rates" : "reference FX rates"})`}
+                >
+                  <select
+                    value={currency}
+                    onChange={(e) => handleCurrencyChange(e.target.value)}
+                  >
+                    {currencies.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.code} — {c.name} ({c.symbol}) · 1 USD = {c.symbol}
+                        {c.rate_from_usd}
+                      </option>
+                    ))}
+                  </select>
                 </Field>
 
                 <SectionHeading title="Appearance" />

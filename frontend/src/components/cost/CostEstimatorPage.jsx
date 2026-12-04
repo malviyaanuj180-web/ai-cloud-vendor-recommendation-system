@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { costEstimate as fetchCostEstimate } from "../../api/client.js";
 import { COMMITMENTS, providerIdFromName } from "../../lib/options.js";
-import { formatUSD } from "../../lib/format.js";
+import { formatUSD, getActiveCurrency } from "../../lib/format.js";
 import {
   PageHeading,
   SectionHeading,
@@ -303,13 +303,13 @@ export default function CostEstimatorPage({ commitments = COMMITMENTS }) {
             <article className="cw-stat-card">
               <p>Estimated monthly cost</p>
               <strong>{formatUSD(estimate.monthly_cost)}</strong>
-              <span>{estimate.currency || "USD"} / month</span>
+              <span>{getActiveCurrency()} / month</span>
             </article>
 
             <article className="cw-stat-card">
               <p>Estimated annual cost</p>
               <strong>{formatUSD(estimate.annual_cost)}</strong>
-              <span>{estimate.currency || "USD"} / year</span>
+              <span>{getActiveCurrency()} / year</span>
             </article>
 
             {discountAmount !== 0 && (

@@ -438,3 +438,12 @@ html[data-theme="dark"] .setup-section {
   border-color: #1f2d45 !important;
   color: #e2e8f0 !important;
 }
+
+html[data-theme="dark"] .cw-currency-select {
+  background: #131e34 !important;
+  border-color: #243554 !important;
+  color: #f1f5f9 !important;
+}
+html[data-theme="dark"] .cw-currency-select:hover {
+  border-color: #5b82ff !important;
+}

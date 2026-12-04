@@ -3173,3 +3173,18 @@ h4,
   background: #fff1f2;
   color: #dc2626;
 }
+
+.cw-currency-select {
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--cw-border);
+  border-radius: 10px;
+  background: #f8fafc;
+  color: var(--cw-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cw-currency-select:hover {
+  border-color: var(--cw-primary);
+}
