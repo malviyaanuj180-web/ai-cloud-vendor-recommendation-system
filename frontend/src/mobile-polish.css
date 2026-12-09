@@ -1,13 +1,16 @@
 /* ==========================================================================
    Android & iOS Typography, Alignment, Touch Targets & Safe-Area Polish
-   Imported last in main.jsx so mobile layout stays crisp across all pages.
+   Imported last in main.jsx so every page (Landing, Auth, Overview,
+   AI Architect, Recommendations, Compare, Cost Estimator, History, Saved,
+   Settings, Setup Guide) renders crisply on both Android and iOS.
    ========================================================================== */
 
 /* Consistent cross-platform font stack & tabular numbers for prices/scores */
 body,
 .cw-layout,
 .app,
-.auth-page {
+.auth-page,
+.cw-setup-page {
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text",
     "Roboto", "Segoe UI", sans-serif;
 }
@@ -22,6 +25,51 @@ body,
 .cw-ai-mini-card strong,
 .cw-weights-value {
   font-variant-numeric: tabular-nums;
+}
+
+/* Improved readable typography scale across the whole application */
+.cw-button {
+  font-size: 13.5px !important;
+  min-height: 42px;
+  padding: 0 18px;
+}
+
+.cw-field {
+  font-size: 13px;
+  font-weight: 600;
+  gap: 8px;
+}
+
+.cw-field input,
+.cw-field select,
+.cw-field textarea {
+  font-size: 14px;
+}
+
+.cw-section-heading h2 {
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.cw-section-heading p,
+.cw-provider-card > p,
+.cw-action-card > p,
+.cw-muted {
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.cw-stat-card > p {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.cw-stat-card > span {
+  font-size: 12px;
+}
+
+.cw-footer {
+  font-size: 12px;
 }
 
 /* Uniform button icon + label alignment across iOS Safari & Android Chrome */
@@ -43,6 +91,7 @@ body,
 
 .cw-nav-item {
   justify-content: flex-start;
+  font-size: 14px;
 }
 
 /* Smooth horizontal touch scrolling for data tables */
@@ -61,7 +110,9 @@ body,
 .cw-markdown,
 .cw-why-fits p,
 .cw-provider-card p,
-.cw-action-card p {
+.cw-action-card p,
+.cw-stat-card strong,
+.cw-stat-card p {
   overflow-wrap: break-word;
   word-wrap: break-word;
 }
@@ -83,9 +134,10 @@ body,
     padding-bottom: calc(32px + env(safe-area-inset-bottom));
   }
 
-  .auth-page {
+  .auth-page,
+  .cw-setup-page {
     padding-top: calc(24px + env(safe-area-inset-top));
-    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
   }
 }
 
@@ -99,7 +151,7 @@ body,
   .cw-ai-textarea {
     font-size: 16px !important;
     line-height: 1.4;
-    min-height: 44px;
+    min-height: 46px;
     border-radius: 10px;
   }
 
@@ -107,10 +159,10 @@ body,
   .cw-layout select {
     -webkit-appearance: none;
     appearance: none;
-    padding-right: 32px;
+    padding-right: 34px;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
     background-repeat: no-repeat;
-    background-position: right 10px center;
+    background-position: right 12px center;
   }
 
   /* Keep topbar currency switcher compact & aligned */
@@ -139,7 +191,7 @@ body,
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 14px;
+    font-size: 15px;
   }
 
   .cw-topbar-actions {
@@ -168,19 +220,51 @@ body,
   .cw-page-heading {
     flex-direction: column;
     align-items: flex-start;
-    gap: 12px;
+    gap: 10px;
     margin-bottom: 20px;
   }
 
   .cw-page-heading h1 {
-    font-size: 22px !important;
+    font-size: 23px !important;
     line-height: 1.25 !important;
     letter-spacing: -0.4px !important;
   }
 
   .cw-page-heading > div > p:last-child {
-    font-size: 13.5px;
+    font-size: 14px;
     line-height: 1.55;
+  }
+
+  /* CRITICAL FIX: Cost Estimator & History stat cards without icons must NOT use 43px icon grid! */
+  .cw-stat-card {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+    padding: 16px !important;
+  }
+
+  .cw-stat-card:has(.cw-stat-icon) {
+    display: grid !important;
+    grid-template-columns: 42px minmax(0, 1fr) !important;
+    column-gap: 12px !important;
+    row-gap: 3px !important;
+    align-items: center !important;
+  }
+
+  .cw-stat-card > p {
+    margin: 0 !important;
+    font-size: 13px !important;
+  }
+
+  .cw-stat-card > strong {
+    font-size: clamp(20px, 5.5vw, 26px) !important;
+    line-height: 1.2 !important;
+  }
+
+  .cw-stat-card > span {
+    margin: 0 !important;
+    font-size: 12px !important;
   }
 
   /* Stack multi-column grids cleanly to 1 column */
@@ -198,6 +282,12 @@ body,
     gap: 14px !important;
   }
 
+  .cw-form .cw-button.cw-primary {
+    width: 100%;
+    min-height: 46px;
+    font-size: 14.5px !important;
+  }
+
   .cw-featured-card {
     grid-template-columns: 1fr !important;
     flex-direction: column !important;
@@ -209,6 +299,12 @@ body,
   .cw-rec-chart-card,
   .chart-card {
     padding: 18px 14px !important;
+  }
+
+  .insights-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
   }
 
   /* Summary banner & action toolbars */
@@ -231,17 +327,64 @@ body,
   .cw-rec-actions > button,
   .cw-ai-actions > button {
     flex: 1 1 auto;
-    min-height: 42px;
-    font-size: 13px;
+    min-height: 44px;
+    font-size: 13.5px !important;
     padding: 8px 12px;
+  }
+
+  /* Saved items & Settings alignment */
+  .cw-saved-item {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    padding: 16px !important;
+  }
+
+  .cw-saved-info {
+    width: 100% !important;
   }
 
   /* Tables stay crisp and horizontally scrollable */
   .cw-table th,
   .cw-table td {
-    padding: 10px 12px;
+    padding: 11px 12px;
     font-size: 13px;
     white-space: nowrap;
+  }
+
+  /* Setup Guide mobile padding & typography */
+  .cw-setup-page {
+    padding: 20px 14px 40px !important;
+  }
+
+  .cw-setup-hero {
+    padding: 22px 18px !important;
+    border-radius: 16px !important;
+  }
+
+  .cw-setup-hero h1 {
+    font-size: 24px !important;
+    letter-spacing: -0.5px !important;
+  }
+
+  .cw-setup-content {
+    padding: 20px 16px !important;
+    border-radius: 16px !important;
+  }
+
+  .cw-setup-step {
+    gap: 12px !important;
+    padding: 16px 14px !important;
+  }
+
+  .cw-setup-number {
+    flex: 0 0 38px !important;
+    width: 38px !important;
+    height: 38px !important;
+  }
+
+  .cw-setup-primary {
+    width: 100%;
   }
 
   /* Landing page mobile font & alignment polish */
@@ -278,7 +421,7 @@ body,
   }
 
   .auth-card h1 {
-    font-size: 22px !important;
+    font-size: 23px !important;
   }
 }
 

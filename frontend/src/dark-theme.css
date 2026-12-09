@@ -447,3 +447,47 @@ html[data-theme="dark"] .cw-currency-select {
 html[data-theme="dark"] .cw-currency-select:hover {
   border-color: #5b82ff !important;
 }
+
+/* Setup Guide dark mode */
+html[data-theme="dark"] .cw-setup-page {
+  background: #090e1a !important;
+  color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .cw-setup-back {
+  background: #131e34 !important;
+  border-color: #243554 !important;
+  color: #cbd5e1 !important;
+}
+html[data-theme="dark"] .cw-setup-hero {
+  background: linear-gradient(125deg, #111a2e 0%, #16233d 100%) !important;
+  border-color: #243554 !important;
+}
+html[data-theme="dark"] .cw-setup-hero h1,
+html[data-theme="dark"] .cw-setup-content > h2,
+html[data-theme="dark"] .cw-setup-step-content h3,
+html[data-theme="dark"] .cw-setup-service strong,
+html[data-theme="dark"] .cw-setup-note strong {
+  color: #f8fafc !important;
+}
+html[data-theme="dark"] .cw-setup-hero > p,
+html[data-theme="dark"] .cw-setup-subtitle,
+html[data-theme="dark"] .cw-setup-step-content p,
+html[data-theme="dark"] .cw-setup-note p,
+html[data-theme="dark"] .cw-setup-service span {
+  color: #94a3b8 !important;
+}
+html[data-theme="dark"] .cw-setup-content,
+html[data-theme="dark"] .cw-setup-step {
+  background: #111a2e !important;
+  border-color: #1f2d45 !important;
+}
+html[data-theme="dark"] .cw-setup-service,
+html[data-theme="dark"] .cw-setup-note {
+  background: #16223a !important;
+  border-color: #263754 !important;
+}
+html[data-theme="dark"] .cw-setup-number {
+  background: rgba(91, 130, 255, 0.16) !important;
+  border-color: rgba(91, 130, 255, 0.35) !important;
+  color: #93b4ff !important;
+}
