@@ -1,5 +1,4 @@
-import Dashboard from "./components/dashboard.jsx";
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { languages } from "./i18n";
 import {
@@ -9,16 +8,19 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import Auth from "./components/Auth.jsx";
 import {
   LOGOUT_EVENT,
   clearSession,
   getStoredUser,
   getToken,
+  health,
   me,
   saveSession,
 } from "./api/client.js";
 import "./App.css";
+
+const Dashboard = lazy(() => import("./components/dashboard.jsx"));
+const Auth = lazy(() => import("./components/Auth.jsx"));
 
 function RequireAuth({ user, children }) {
   const location = useLocation();
@@ -66,6 +68,11 @@ const [languageOpen, setLanguageOpen] = useState(false);
   );
 
   const navigate = useNavigate();
+
+  // Pre-warm the backend on first page load so Render wakes up before the user clicks Login.
+  useEffect(() => {
+    health().catch(() => {});
+  }, []);
 
   // Validate the stored token once on load; drop the session if it is invalid.
   useEffect(() => {
@@ -525,31 +532,47 @@ const [languageOpen, setLanguageOpen] = useState(false);
 
 
   return (
-    <Routes>
-      <Route path="/" element={homePage} />
+    <Suspense
+      fallback={
+        <div
+          style={{
+            minHeight: "100dvh",
+            display: "grid",
+            placeItems: "center",
+            fontSize: 15,
+            fontWeight: 600,
+            color: "#64748b",
+          }}
+        >
+          Loading CloudWise…
+        </div>
+      }
+    >
+      <Routes>
+        <Route path="/" element={homePage} />
 
-      <Route
-        path="/login"
-        element={<Auth onLogin={handleLogin} />}
-      />
+        <Route
+          path="/login"
+          element={<Auth onLogin={handleLogin} />}
+        />
 
-      <Route
-        path="/signup"
-        element={<Auth onLogin={handleLogin} />}
-      />
+        <Route
+          path="/signup"
+          element={<Auth onLogin={handleLogin} />}
+        />
 
-      <Route
-        path="/dashboard"
-        element={
-          <RequireAuth user={user}>
-            <Dashboard user={user} onLogout={handleLogout} />
-          </RequireAuth>
-        }
-      />
+        <Route
+          path="/dashboard"
+          element={
+            <RequireAuth user={user}>
+              <Dashboard user={user} onLogout={handleLogout} />
+            </RequireAuth>
+          }
+        />
 
-
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   );
 }
 

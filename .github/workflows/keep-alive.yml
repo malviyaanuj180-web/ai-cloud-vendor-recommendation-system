@@ -1,0 +1,16 @@
+name: Keep Backend Warm
+
+on:
+  schedule:
+    # Ping Render every 10 minutes so the free-tier backend stays awake
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping CloudWise health endpoint
+        run: |
+          curl -fsS --max-time 60 https://ai-cloud-vendor-recommendation-system.onrender.com/api/health
+          echo ""

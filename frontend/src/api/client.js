@@ -103,6 +103,16 @@ export async function request(
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal,
     });
+    // Retry once on transient Render gateway wake-up responses (502/503/504)
+    if ([502, 503, 504].includes(response.status) && !signal?.aborted) {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      response = await fetch(`${API_URL}${path}`, {
+        method,
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal,
+      });
+    }
   } catch (error) {
     if (error?.name === "AbortError") throw error;
     throw new ApiError(NETWORK_ERROR_MESSAGE, { status: 0 });

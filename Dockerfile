@@ -13,4 +13,4 @@ USER app
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
   CMD wget -qO- http://localhost:${PORT:-8080}/api/health || exit 1
-ENTRYPOINT ["sh", "-c", "java -Dserver.port=${PORT:-8080} -jar app.jar"]
+ENTRYPOINT ["sh", "-c", "java -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k -Xmx384m -Dspring.jmx.enabled=false -Dserver.port=${PORT:-8080} -jar app.jar"]
