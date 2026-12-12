@@ -73,6 +73,10 @@ Response:
      breakdown:{compute, memory, storage, database, outbound_traffic, discount}, demo:true, disclaimer }`
 `provider` accepts id (aws) or display name (AWS / Microsoft Azure / Google Cloud ...).
 
+## FinOps Lab (Multi-Cloud Split-Stack & Bill-Shock Simulator)
+- `POST /api/finops/split-stack` `{ workload, cpu, ram, storage_gb, database_gb, egress_gb, region, commitment }` → computes the optimal 3-tier multi-cloud split-stack (Compute + Managed DB + Storage/Egress) with honest cross-cloud overhead, single-vendor comparison across all 8 clouds, and a multi-provider Terraform snippet.
+- `POST /api/finops/bill-shock` `{ workload, cpu, ram, storage_gb, baseline_egress_gb, commitment, scenario: "viral_launch|egress_storm|black_friday|ai_burst|custom", compute_multiplier?, egress_multiplier?, storage_multiplier? }` → stress-tests all 8 clouds under traffic/egress spikes, returns Resilience Grades (`A+`–`F`), egress trap share, and a 6-point 1x–10x cost explosion curve.
+
 ## History (auth required)
 - `GET /api/history` → `[ {id, created_at, workload, budget, cpu, ram, storage, traffic, priority, region, commitment, recommended_provider, recommended_provider_id, estimated_monthly_cost_usd, top_score, source:"form|ai"} ]` newest first
 - `DELETE /api/history/{id}` → 204 (404 if not yours)

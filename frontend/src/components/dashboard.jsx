@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
-import { Bookmark, Bell, Sparkles, History } from "lucide-react";
+import { Bookmark, Bell, Sparkles, History, Layers } from "lucide-react";
 import SetupGuide from "./setupguide.jsx";
 import OverviewPage from "./overview/OverviewPage.jsx";
 import RecommendationsPage from "./recommendations/RecommendationsPage.jsx";
 import AiArchitectPage from "./ai/AiArchitectPage.jsx";
 import HistoryPage from "./history/HistoryPage.jsx";
 import CostEstimatorPage from "./cost/CostEstimatorPage.jsx";
+import FinOpsLabPage from "./finops/FinOpsLabPage.jsx";
 import { PROVIDERS } from "./providers/providersData.js";
 import {
   PageHeading,
@@ -47,6 +48,7 @@ const navItems = [
   { id: "recommendations", icon: "✧", labelKey: "Recommendations" },
   { id: "comparison", icon: "⇄", labelKey: "Compare Providers" },
   { id: "cost", icon: "$", labelKey: "Cost Estimator" },
+  { id: "finops", icon: <Layers size={19} />, labelKey: "FinOps Lab" },
   { id: "history", icon: <History size={19} />, labelKey: "History" },
   { id: "saved", icon: <Bookmark size={19} />, labelKey: "Saved Recommendations" },
   { id: "settings", icon: "⚙", labelKey: "Settings" },
@@ -815,6 +817,10 @@ export default function Dashboard({ user, onLogout }) {
                 </p>
               </div>
             </>
+          )}
+
+          {page === "finops" && (
+            <FinOpsLabPage options={options} onNotify={showToast} />
           )}
 
           {page === "saved" && (

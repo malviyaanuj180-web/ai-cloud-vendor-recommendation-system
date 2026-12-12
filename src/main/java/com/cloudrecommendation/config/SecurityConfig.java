@@ -87,6 +87,7 @@ public class SecurityConfig {
                                 "/api/meta/**",
                                 "/api/recommendations",
                                 "/api/cost-estimate",
+                                "/api/finops/**",
                                 "/api/ai/**",
                                 "/api/export/**",
                                 "/actuator/health",

@@ -170,6 +170,13 @@ export const recommend = (payload, opts = {}) =>
 export const costEstimate = (payload) =>
   request("/api/cost-estimate", { method: "POST", body: payload });
 
+// FinOps Lab (Multi-Cloud Split-Stack & Bill-Shock Simulator)
+export const optimizeSplitStack = (payload) =>
+  request("/api/finops/split-stack", { method: "POST", body: payload });
+
+export const simulateBillShock = (payload) =>
+  request("/api/finops/bill-shock", { method: "POST", body: payload });
+
 // History (auth required)
 export const getHistory = () => request("/api/history", { auth: "required" });
 

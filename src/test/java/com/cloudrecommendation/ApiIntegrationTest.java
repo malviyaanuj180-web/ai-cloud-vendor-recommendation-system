@@ -46,6 +46,49 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void finOpsSplitStackAndBillShockEndpointsWork() throws Exception {
+        mockMvc.perform(post("/api/finops/split-stack")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "workload": "Web Application",
+                                  "cpu": 4,
+                                  "ram": 16,
+                                  "storage_gb": 300,
+                                  "database_gb": 100,
+                                  "egress_gb": 4000,
+                                  "region": "Global",
+                                  "commitment": "On-demand"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hybrid_monthly_cost", greaterThan(0.0)))
+                .andExpect(jsonPath("$.layers", hasSize(3)))
+                .andExpect(jsonPath("$.single_vendor_comparison", hasSize(8)))
+                .andExpect(jsonPath("$.terraform_snippet", containsString("CloudWise Multi-Cloud Split-Stack")));
+
+        mockMvc.perform(post("/api/finops/bill-shock")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "workload": "Web Application",
+                                  "cpu": 4,
+                                  "ram": 16,
+                                  "storage_gb": 250,
+                                  "baseline_egress_gb": 1000,
+                                  "commitment": "On-demand",
+                                  "scenario": "viral_launch"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.scenario").value("viral_launch"))
+                .andExpect(jsonPath("$.providers", hasSize(8)))
+                .andExpect(jsonPath("$.shock_curve", hasSize(6)))
+                .andExpect(jsonPath("$.most_resilient_provider.resilience_grade").isNotEmpty())
+                .andExpect(jsonPath("$.highest_shock_provider.bill_increase_usd", greaterThan(0.0)));
+    }
+
+    @Test
     void historyRequiresAuthentication() throws Exception {
         mockMvc.perform(get("/api/history"))
                 .andExpect(status().isUnauthorized());
