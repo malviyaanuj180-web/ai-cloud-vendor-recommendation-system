@@ -492,23 +492,11 @@ html[data-theme="dark"] .cw-setup-number {
   color: #93b4ff !important;
 }
 
-/* Settings Danger zone dark mode */
-html[data-theme="dark"] .cw-danger-zone {
-  border-top-color: rgba(248, 113, 113, 0.25) !important;
+/* Settings Delete account dark mode */
+html[data-theme="dark"] .cw-delete-account-box {
+  background: #16223a !important;
+  border-color: #263754 !important;
 }
-html[data-theme="dark"] .cw-danger-desc {
+html[data-theme="dark"] .cw-delete-account-note {
   color: #94a3b8 !important;
-}
-html[data-theme="dark"] .cw-danger-box {
-  background: rgba(127, 29, 29, 0.22) !important;
-  border-color: rgba(248, 113, 113, 0.35) !important;
-}
-html[data-theme="dark"] .cw-danger-button {
-  background: #dc2626 !important;
-  border-color: #dc2626 !important;
-  color: #ffffff !important;
-}
-html[data-theme="dark"] .cw-danger-button:hover:not(:disabled) {
-  background: #b91c1c !important;
-  border-color: #b91c1c !important;
 }

@@ -940,25 +940,21 @@ export default function Dashboard({ user, onLogout }) {
                   </button>
                 </div>
 
-                <button
-                  type="button"
-                  className="cw-button cw-outline"
-                  onClick={onLogout}
-                >
-                  Log out
-                </button>
+                <SectionHeading title="Account" />
 
-                <div className="cw-danger-zone">
-                  <SectionHeading title="Danger zone" />
-                  <p className="cw-danger-desc">
-                    Permanently delete your CloudWise account, saved recommendations, and
-                    recommendation history. This action cannot be undone.
-                  </p>
+                <div className="cw-account-actions">
+                  <button
+                    type="button"
+                    className="cw-button cw-outline"
+                    onClick={onLogout}
+                  >
+                    Log out
+                  </button>
 
-                  {!deleteConfirmOpen ? (
+                  {!deleteConfirmOpen && (
                     <button
                       type="button"
-                      className="cw-button cw-danger-button"
+                      className="cw-button cw-outline"
                       onClick={() => {
                         setDeleteConfirmOpen(true);
                         setDeletePassword("");
@@ -967,77 +963,81 @@ export default function Dashboard({ user, onLogout }) {
                     >
                       Delete account
                     </button>
-                  ) : (
-                    <form
-                      className="cw-danger-box"
-                      onSubmit={async (e) => {
-                        e.preventDefault();
-                        if (!deletePassword.trim()) {
-                          setDeleteError("Please enter your password to confirm.");
-                          return;
-                        }
-                        setDeleteLoading(true);
-                        setDeleteError("");
-                        try {
-                          await deleteAccount(deletePassword);
-                          try {
-                            localStorage.removeItem(savedStorageKey);
-                            localStorage.removeItem(notificationStorageKey);
-                            localStorage.removeItem(`cloudwiseWelcomeShown_${userKey}`);
-                          } catch {
-                            // Ignore storage cleanup errors
-                          }
-                          clearSession();
-                          onLogout();
-                        } catch (err) {
-                          setDeleteError(
-                            err?.message || "Failed to delete account. Please try again."
-                          );
-                          setDeleteLoading(false);
-                        }
-                      }}
-                    >
-                      <Field
-                        label="Enter your current password to permanently delete your account"
-                        error={deleteError}
-                      >
-                        <input
-                          type="password"
-                          autoComplete="current-password"
-                          placeholder="Current password"
-                          value={deletePassword}
-                          disabled={deleteLoading}
-                          onChange={(e) => {
-                            setDeletePassword(e.target.value);
-                            if (deleteError) setDeleteError("");
-                          }}
-                        />
-                      </Field>
-
-                      <div className="cw-danger-actions">
-                        <button
-                          type="submit"
-                          className="cw-button cw-danger-button"
-                          disabled={deleteLoading}
-                        >
-                          {deleteLoading ? "Deleting account..." : "Confirm delete account"}
-                        </button>
-                        <button
-                          type="button"
-                          className="cw-button cw-outline"
-                          disabled={deleteLoading}
-                          onClick={() => {
-                            setDeleteConfirmOpen(false);
-                            setDeletePassword("");
-                            setDeleteError("");
-                          }}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </form>
                   )}
                 </div>
+
+                {deleteConfirmOpen && (
+                  <form
+                    className="cw-delete-account-box"
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!deletePassword.trim()) {
+                        setDeleteError("Please enter your password to confirm.");
+                        return;
+                      }
+                      setDeleteLoading(true);
+                      setDeleteError("");
+                      try {
+                        await deleteAccount(deletePassword);
+                        try {
+                          localStorage.removeItem(savedStorageKey);
+                          localStorage.removeItem(notificationStorageKey);
+                          localStorage.removeItem(`cloudwiseWelcomeShown_${userKey}`);
+                        } catch {
+                          // Ignore storage cleanup errors
+                        }
+                        clearSession();
+                        onLogout();
+                      } catch (err) {
+                        setDeleteError(
+                          err?.message || "Failed to delete account. Please try again."
+                        );
+                        setDeleteLoading(false);
+                      }
+                    }}
+                  >
+                    <p className="cw-delete-account-note">
+                      Enter your password to permanently delete your account and saved
+                      recommendation history.
+                    </p>
+
+                    <Field label="Current password" error={deleteError}>
+                      <input
+                        type="password"
+                        autoComplete="current-password"
+                        placeholder="Enter your password"
+                        value={deletePassword}
+                        disabled={deleteLoading}
+                        onChange={(e) => {
+                          setDeletePassword(e.target.value);
+                          if (deleteError) setDeleteError("");
+                        }}
+                      />
+                    </Field>
+
+                    <div className="cw-account-actions">
+                      <button
+                        type="submit"
+                        className="cw-button cw-primary"
+                        disabled={deleteLoading}
+                      >
+                        {deleteLoading ? "Deleting..." : "Confirm delete"}
+                      </button>
+                      <button
+                        type="button"
+                        className="cw-button cw-outline"
+                        disabled={deleteLoading}
+                        onClick={() => {
+                          setDeleteConfirmOpen(false);
+                          setDeletePassword("");
+                          setDeleteError("");
+                        }}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                )}
               </div>
             </>
           )}
