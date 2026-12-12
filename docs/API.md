@@ -9,6 +9,7 @@ Auth header for protected calls: `Authorization: Bearer <token>`.
 - `POST /api/auth/register` `{name, email, password(min 8)}` → 201 `{token, token_type:"Bearer", id, name, email}`; 409 duplicate email; 400 validation
 - `POST /api/auth/login` `{email, password}` → 200 same shape; 401 `{message:"Invalid email or password"}`
 - `GET /api/auth/me` (auth) → `{id, name, email, created_at}`
+- `DELETE /api/auth/me` (auth) `{password}` → 204 permanently deletes the user and their recommendation history; 400 `{message:"Incorrect password"}`
 
 ## Catalog
 - `GET /api/providers` → `{ catalog_version, last_reviewed, disclaimer, providers: [Provider] }`

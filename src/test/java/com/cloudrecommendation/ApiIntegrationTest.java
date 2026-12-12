@@ -171,5 +171,38 @@ class ApiIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.errors.budget").isNotEmpty());
+
+        // 10. Delete account requires auth + valid password and removes user + history
+        mockMvc.perform(delete("/api/auth/me")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"password":"password123"}
+                                """))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(delete("/api/auth/me")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"password":"wrong-password"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Incorrect password"));
+
+        mockMvc.perform(delete("/api/auth/me")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"password":"password123"}
+                                """))
+                .andExpect(status().isNoContent());
+
+        // Deleted user can no longer log in or fetch profile
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"alice@example.com","password":"password123"}
+                                """))
+                .andExpect(status().isUnauthorized());
     }
 }

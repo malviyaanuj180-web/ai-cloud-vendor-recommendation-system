@@ -5,9 +5,11 @@ import com.cloudrecommendation.auth.dto.AuthResponse;
 import com.cloudrecommendation.auth.dto.LoginRequest;
 import com.cloudrecommendation.auth.dto.RegisterRequest;
 import com.cloudrecommendation.entity.User;
+import com.cloudrecommendation.history.RecommendationRunRepository;
 import com.cloudrecommendation.repository.UserRepository;
 import com.cloudrecommendation.security.JwtService;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -15,11 +17,13 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final RecommendationRunRepository recommendationRunRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final UserDetailsService userDetailsService;
@@ -27,12 +31,14 @@ public class AuthService {
 
     public AuthService(
             UserRepository userRepository,
+            RecommendationRunRepository recommendationRunRepository,
             PasswordEncoder passwordEncoder,
             AuthenticationManager authenticationManager,
             UserDetailsService userDetailsService,
             JwtService jwtService) {
 
         this.userRepository = userRepository;
+        this.recommendationRunRepository = recommendationRunRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.userDetailsService = userDetailsService;
@@ -99,5 +105,26 @@ public class AuthService {
                 user.getName(),
                 user.getEmail()
         );
+    }
+
+    @Transactional
+    public void deleteAccount(String email, String password) {
+        String normalizedEmail = email.trim().toLowerCase();
+
+        User user = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "User not found"
+                ));
+
+        if (password == null || !passwordEncoder.matches(password, user.getPassword())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Incorrect password"
+            );
+        }
+
+        recommendationRunRepository.deleteAllForUser(user.getId());
+        userRepository.delete(user);
     }
 }

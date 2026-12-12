@@ -149,6 +149,14 @@ export const login = ({ email, password }) =>
 
 export const me = () => request("/api/auth/me", { auth: "required" });
 
+export const deleteAccount = (password) =>
+  request("/api/auth/me", {
+    method: "DELETE",
+    body: { password },
+    auth: "required",
+    responseType: "none",
+  });
+
 // Catalog
 export const getProviders = () => request("/api/providers");
 export const getOptions = () => request("/api/meta/options");
