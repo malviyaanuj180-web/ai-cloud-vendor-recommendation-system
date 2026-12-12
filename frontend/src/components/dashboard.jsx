@@ -918,26 +918,38 @@ export default function Dashboard({ user, onLogout }) {
 
                 <div className="cw-appearance-row">
                   <div className="cw-appearance-info">
-                    <span className="cw-appearance-icon">
+                    <span className="cw-appearance-icon" aria-hidden="true">
                       {theme === "dark" ? "☾" : "☀"}
                     </span>
-                    <div>
-                      <p>{theme === "dark" ? "Dark mode" : "Light mode"}</p>
+                    <div className="cw-appearance-text">
+                      <p>Dark mode</p>
+                      <small>
+                        {theme === "dark"
+                          ? "On — dark theme enabled"
+                          : "Off — light theme enabled"}
+                      </small>
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    className={`cw-mode-switch ${theme === "dark" ? "is-dark" : ""}`}
-                    onClick={() =>
-                      handleThemeChange(theme === "dark" ? "light" : "dark")
-                    }
-                    role="switch"
-                    aria-checked={theme === "dark"}
-                    aria-label="Toggle dark mode"
-                  >
-                    <span className="cw-mode-knob" />
-                  </button>
+                  <div className="cw-appearance-control">
+                    <span
+                      className={`cw-mode-status ${theme === "dark" ? "is-on" : ""}`}
+                    >
+                      {theme === "dark" ? "On" : "Off"}
+                    </span>
+                    <button
+                      type="button"
+                      className={`cw-mode-switch ${theme === "dark" ? "is-dark" : ""}`}
+                      onClick={() =>
+                        handleThemeChange(theme === "dark" ? "light" : "dark")
+                      }
+                      role="switch"
+                      aria-checked={theme === "dark"}
+                      aria-label="Toggle dark mode"
+                    >
+                      <span className="cw-mode-knob" />
+                    </button>
+                  </div>
                 </div>
 
                 <SectionHeading title="Account" />

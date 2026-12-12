@@ -3212,3 +3212,108 @@ h4,
   font-size: 13.5px;
   line-height: 1.55;
 }
+
+/* Settings — Appearance / Dark mode On-Off switch */
+.cw-appearance-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid #d6e2f0;
+  border-radius: 12px;
+  background: #f8fbff;
+}
+
+.cw-appearance-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cw-appearance-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #e8f1fc;
+  color: #2563eb;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.cw-appearance-text p {
+  margin: 0;
+  color: #0f172a;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.cw-appearance-text small {
+  display: block;
+  margin-top: 2px;
+  color: #64748b;
+  font-size: 12.5px;
+}
+
+.cw-appearance-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.cw-mode-status {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #64748b;
+  min-width: 24px;
+  text-align: right;
+}
+
+.cw-mode-status.is-on {
+  color: #2563eb;
+}
+
+.cw-mode-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 54px;
+  height: 30px;
+  padding: 3px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #cbd5e1;
+  cursor: pointer;
+  transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.cw-mode-switch:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.cw-mode-switch.is-dark {
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
+}
+
+.cw-mode-knob {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+  transform: translateX(0);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cw-mode-switch.is-dark .cw-mode-knob {
+  transform: translateX(24px);
+}

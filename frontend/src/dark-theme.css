@@ -500,3 +500,27 @@ html[data-theme="dark"] .cw-delete-account-box {
 html[data-theme="dark"] .cw-delete-account-note {
   color: #94a3b8 !important;
 }
+
+/* Settings Appearance / Dark mode switch */
+html[data-theme="dark"] .cw-appearance-row {
+  background: #16223a !important;
+  border-color: #263754 !important;
+}
+html[data-theme="dark"] .cw-appearance-icon {
+  background: rgba(91, 130, 255, 0.18) !important;
+  color: #93b4ff !important;
+}
+html[data-theme="dark"] .cw-appearance-text p {
+  color: #f8fafc !important;
+}
+html[data-theme="dark"] .cw-appearance-text small {
+  color: #94a3b8 !important;
+}
+html[data-theme="dark"] .cw-mode-status.is-on {
+  color: #93b4ff !important;
+}
+html[data-theme="dark"] .cw-mode-switch.is-dark {
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%) !important;
+  border-color: #60a5fa !important;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.24) !important;
+}
