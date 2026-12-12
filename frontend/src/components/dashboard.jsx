@@ -547,6 +547,7 @@ export default function Dashboard({ user, onLogout }) {
 
           {page === "ai-architect" && (
             <AiArchitectPage
+              userKey={userKey}
               onFineTune={handleFineTuneFromRequirements}
               onRunComplete={() => setStatsRefreshKey((k) => k + 1)}
               onToast={showToast}

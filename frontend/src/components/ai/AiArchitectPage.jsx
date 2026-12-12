@@ -1,13 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-  Sparkles,
-  ArrowRight,
-  SlidersHorizontal,
-  Download,
-  Copy,
+  Bot,
   Check,
+  Copy,
   Cpu,
-  ChevronDown,
+  Download,
+  RotateCcw,
+  Send,
+  SlidersHorizontal,
+  Sparkles,
+  User as UserIcon,
 } from "lucide-react";
 import {
   aiArchitect,
@@ -17,29 +19,91 @@ import {
 } from "../../api/client.js";
 import { formatUSD } from "../../lib/format.js";
 import { Markdown } from "../../utils/markdown.jsx";
-import {
-  PageHeading,
-  SectionHeading,
-  ErrorState,
-  LoadingSkeleton,
-} from "../ui/index.js";
 import "./ai.css";
 
-const EXAMPLE_PROMPTS = [
+const STARTER_PROMPTS = [
   "Food delivery app for 50,000 users in India with image uploads, budget $300/month",
-  "Machine learning training pipeline for computer vision models with GPU acceleration, 500GB dataset, budget $800/month",
-  "B2B SaaS analytics dashboard for European customers with high reliability and 1-year commitment, budget $450/month",
-  "Early-stage mobile startup backend API with low initial traffic and tight student budget of $60/month",
+  "Machine learning training pipeline for computer vision with GPU, 500GB dataset, budget $800/month",
+  "B2B SaaS analytics dashboard for Europe with high reliability and 1-year plan, budget $450/month",
+  "Student startup mobile backend API with low traffic and tight budget of $60/month",
 ];
 
-export default function AiArchitectPage({ onFineTune, onRunComplete, onToast }) {
-  const [prompt, setPrompt] = useState("");
+const FOLLOWUP_CHIPS = [
+  "Optimize for lowest cost and cut budget by 35%",
+  "Move deployment to India region",
+  "Switch to 1-year reserved commitment for discounts",
+  "Scale this architecture for Very High traffic",
+];
+
+function createWelcomeMessage() {
+  return {
+    id: "welcome",
+    role: "assistant",
+    timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    text:
+      "Hi! I'm **CloudWise AI Architect**. Tell me what you're building — your app type, expected users, region, and monthly budget — and I'll design a layered cloud architecture, rank all 8 cloud providers, and generate ready-to-deploy Terraform.\n\nYou can also send follow-ups like *\"switch to India\"* or *\"cut budget to $120/mo\"* to refine the architecture live.",
+    result: null,
+  };
+}
+
+function buildContextualPrompt(userMessage, lastResult) {
+  if (!lastResult?.requirements) return userMessage;
+  const trimmed = userMessage.trim();
+  // If user writes a long standalone spec, treat as fresh; if short follow-up, carry forward prior context.
+  if (trimmed.length > 140) return trimmed;
+  const r = lastResult.requirements;
+  const contextSummary = [
+    r.workload ? `Workload: ${r.workload}` : null,
+    r.budget != null ? `Previous budget: $${r.budget}/month` : null,
+    r.cpu != null ? `${r.cpu} vCPU` : null,
+    r.ram != null ? `${r.ram} GB RAM` : null,
+    r.storage != null ? `${r.storage} GB storage` : null,
+    r.traffic ? `Traffic: ${r.traffic}` : null,
+    r.region ? `Region: ${r.region}` : null,
+    r.commitment ? `Commitment: ${r.commitment}` : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  return `Previous architecture context (${contextSummary}). User follow-up refinement: ${trimmed}`;
+}
+
+export default function AiArchitectPage({
+  userKey = "guest",
+  onFineTune,
+  onRunComplete,
+  onToast,
+}) {
+  const storageKey = `cloudwiseAiChat:${userKey}`;
+  const [messages, setMessages] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+      if (Array.isArray(saved) && saved.length > 0) return saved;
+    } catch {
+      // ignore storage read errors
+    }
+    return [createWelcomeMessage()];
+  });
+  const [input, setInput] = useState("");
   const [status, setStatus] = useState(null);
-  const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [exportingTf, setExportingTf] = useState(false);
-  const [copiedMermaid, setCopiedMermaid] = useState(false);
+  const [exportingId, setExportingId] = useState(null);
+  const [copiedId, setCopiedId] = useState(null);
+
+  const threadEndRef = useRef(null);
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    try {
+      // Persist latest 16 messages per user so chat survives refresh/tab switch
+      localStorage.setItem(storageKey, JSON.stringify(messages.slice(-16)));
+    } catch {
+      // ignore quota errors
+    }
+  }, [messages, storageKey]);
+
+  useEffect(() => {
+    threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, loading]);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,336 +119,397 @@ export default function AiArchitectPage({ onFineTune, onRunComplete, onToast }) 
     };
   }, []);
 
-  async function handleAnalyze(event, overridePrompt) {
-    event?.preventDefault?.();
-    const text = (overridePrompt ?? prompt).trim();
-    if (text.length < 10) {
-      setError("Please describe your application in at least 10 characters.");
-      return;
+  const lastResult = [...messages]
+    .reverse()
+    .find((m) => m.role === "assistant" && m.result)?.result;
+
+  async function sendMessage(overrideText) {
+    const raw = (overrideText ?? input).trim();
+    if (!raw || loading) return;
+
+    const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    const userMsg = {
+      id: `u-${Date.now()}`,
+      role: "user",
+      timestamp: now,
+      text: raw,
+    };
+
+    setMessages((prev) => [...prev, userMsg]);
+    if (!overrideText) setInput("");
+
+    // Ensure backend minimum prompt length (10 chars) is always satisfied cleanly
+    let promptToSend = buildContextualPrompt(raw, lastResult);
+    if (promptToSend.length < 10) {
+      promptToSend = `Cloud architecture recommendation request: ${promptToSend}`;
     }
 
     setLoading(true);
-    setError(null);
     try {
-      const response = await aiArchitect(text);
-      setResult(response);
+      const response = await aiArchitect(promptToSend);
+      const top = response?.recommendation?.results?.[0];
+      const botMsg = {
+        id: `a-${Date.now()}`,
+        role: "assistant",
+        timestamp: new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+        text:
+          response.narrative ||
+          (top
+            ? `I recommend **${top.provider}** (${top.service}) at an estimated **${formatUSD(top.monthly_cost)}/month** with a match score of **${top.score}/100**.`
+            : "Here is your tailored cloud architecture recommendation."),
+        result: response,
+      };
+      setMessages((prev) => [...prev, botMsg]);
       onRunComplete?.();
     } catch (err) {
-      setError(err);
+      const errMsg = {
+        id: `e-${Date.now()}`,
+        role: "assistant",
+        timestamp: new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+        isError: true,
+        text:
+          err?.message ||
+          "Sorry, I couldn't reach the CloudWise architect server right now. Please try again in a moment.",
+        result: null,
+      };
+      setMessages((prev) => [...prev, errMsg]);
     } finally {
       setLoading(false);
+      inputRef.current?.focus();
     }
   }
 
-  async function handleDownloadTerraform() {
+  function handleFormSubmit(e) {
+    e.preventDefault();
+    sendMessage();
+  }
+
+  function handleKeyDown(e) {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  }
+
+  function handleNewChat() {
+    const fresh = [createWelcomeMessage()];
+    setMessages(fresh);
+    setInput("");
+    try {
+      localStorage.removeItem(storageKey);
+    } catch {
+      // ignore
+    }
+    onToast?.("Started a fresh AI Architect conversation.");
+  }
+
+  async function handleDownloadTerraform(msgId, result) {
     if (!result) return;
     const providerId =
       result.architecture?.provider_id ||
       result.recommendation?.results?.[0]?.id ||
       "aws";
 
-    setExportingTf(true);
+    setExportingId(msgId);
     try {
       const tf = await exportTerraform(result.requirements || {}, providerId);
       downloadText(`cloudwise-${providerId}-main.tf`, tf, "text/plain");
       onToast?.(`Downloaded cloudwise-${providerId}-main.tf`);
     } catch (err) {
-      setError(err);
+      onToast?.(err?.message || "Failed to export Terraform.");
     } finally {
-      setExportingTf(false);
+      setExportingId(null);
     }
   }
 
-  async function handleCopyMermaid() {
-    if (!result?.architecture?.mermaid) return;
+  async function handleCopyMermaid(msgId, mermaid) {
+    if (!mermaid) return;
     try {
-      await navigator.clipboard.writeText(result.architecture.mermaid);
-      setCopiedMermaid(true);
-      onToast?.("Mermaid diagram source copied to clipboard");
-      setTimeout(() => setCopiedMermaid(false), 2000);
+      await navigator.clipboard.writeText(mermaid);
+      setCopiedId(msgId);
+      onToast?.("Mermaid diagram copied to clipboard.");
+      setTimeout(() => setCopiedId(null), 2000);
     } catch {
-      onToast?.("Unable to copy to clipboard");
+      onToast?.("Unable to copy to clipboard.");
     }
   }
-
-  const req = result?.requirements || {};
-  const topThree = result?.recommendation?.results?.slice(0, 3) || [];
-  const components = result?.architecture?.components || [];
-
-  const statusBadge =
-    status == null ? null : status.gemini_enabled ? (
-      <span className="cw-badge cw-badge-ai">
-        <Sparkles size={13} /> Powered by Gemini
-        {status.model ? ` (${status.model})` : ""}
-      </span>
-    ) : (
-      <span className="cw-badge cw-badge-info">
-        <Cpu size={13} /> Rule-based engine
-      </span>
-    );
 
   return (
-    <>
-      <PageHeading
-        eyebrow="NATURAL LANGUAGE CLOUD DESIGN"
-        title="AI Cloud Architect"
-        description="Describe your application, users, region, and budget in plain English. CloudWise extracts requirements, designs a layered architecture, and ranks the best cloud providers."
-        action={<div className="cw-ai-header-badges">{statusBadge}</div>}
-      />
-
-      <form className="cw-panel cw-form cw-ai-prompt-panel" onSubmit={handleAnalyze}>
-        <label className="cw-field">
-          <span>Describe what you are building</span>
-          <textarea
-            className="cw-ai-textarea"
-            placeholder="Example: Food delivery app for 50,000 users in India with image uploads, real-time order tracking, and a budget of $300/month..."
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            maxLength={2000}
-            disabled={loading}
-          />
-        </label>
-
-        <div>
-          <p className="cw-muted" style={{ margin: "0 0 8px", fontSize: 12 }}>
-            Try an example prompt:
-          </p>
-          <div className="cw-ai-examples">
-            {EXAMPLE_PROMPTS.map((example) => (
-              <button
-                key={example}
-                type="button"
-                className="cw-ai-example-chip"
-                onClick={() => setPrompt(example)}
-                disabled={loading}
-              >
-                {example}
-              </button>
-            ))}
+    <div className="cw-chat-shell">
+      {/* Top Chat Header */}
+      <header className="cw-chat-header">
+        <div className="cw-chat-header-left">
+          <div className="cw-chat-avatar-lg">
+            <Bot size={22} />
+          </div>
+          <div>
+            <h1>AI Cloud Architect</h1>
+            <p>Conversational cloud designer · 8 providers · Terraform ready</p>
           </div>
         </div>
 
-        <div className="cw-ai-submit-row">
-          <span className="cw-muted" style={{ fontSize: 12 }}>
-            {prompt.trim().length} / 2000 characters
-          </span>
+        <div className="cw-chat-header-right">
+          {status &&
+            (status.gemini_enabled ? (
+              <span className="cw-badge cw-badge-ai">
+                <Sparkles size={13} /> Gemini {status.model || "2.5 Flash"}
+              </span>
+            ) : (
+              <span className="cw-badge cw-badge-info">
+                <Cpu size={13} /> Hybrid Rule Engine
+              </span>
+            ))}
+
           <button
-            type="submit"
-            className="cw-button cw-primary"
-            disabled={loading || prompt.trim().length < 10}
+            type="button"
+            className="cw-button cw-outline cw-btn-sm"
+            onClick={handleNewChat}
+            disabled={loading}
           >
-            <Sparkles size={16} />
-            {loading ? "Designing architecture…" : "Design cloud architecture →"}
+            <RotateCcw size={14} /> New chat
           </button>
         </div>
-      </form>
+      </header>
 
-      {loading && (
-        <LoadingSkeleton
-          cards={3}
-          label="AI Architect is designing your cloud architecture…"
-          height={130}
-        />
-      )}
+      {/* Scrollable Chat Thread */}
+      <div className="cw-chat-thread" role="log" aria-live="polite">
+        {messages.map((msg, idx) => {
+          const isUser = msg.role === "user";
+          const res = msg.result;
+          const req = res?.requirements || {};
+          const topThree = res?.recommendation?.results?.slice(0, 3) || [];
+          const components = res?.architecture?.components || [];
+          const isLatestAssistant = !isUser && idx === messages.length - 1;
 
-      {!loading && error && (
-        <ErrorState error={error} onRetry={() => handleAnalyze()} />
-      )}
+          return (
+            <div
+              key={msg.id}
+              className={`cw-chat-row ${isUser ? "is-user" : "is-assistant"}`}
+            >
+              <div className={`cw-chat-avatar ${isUser ? "is-user" : "is-assistant"}`}>
+                {isUser ? <UserIcon size={16} /> : <Bot size={16} />}
+              </div>
 
-      {!loading && result && (
-        <div className="cw-ai-results">
-          {/* Action bar */}
-          <div className="cw-ai-action-bar">
-            <div className="cw-ai-header-badges">
-              <span
-                className={`cw-badge ${
-                  result.source === "gemini" ? "cw-badge-ai" : "cw-badge-info"
+              <div
+                className={`cw-chat-bubble ${isUser ? "is-user" : "is-assistant"} ${
+                  msg.isError ? "is-error" : ""
                 }`}
               >
-                {result.source === "gemini" ? (
-                  <>
-                    <Sparkles size={12} /> Generated by Gemini
-                  </>
+                <div className="cw-chat-meta">
+                  <strong>{isUser ? "You" : "CloudWise Architect"}</strong>
+                  <span>{msg.timestamp}</span>
+                </div>
+
+                {isUser ? (
+                  <p className="cw-chat-user-text">{msg.text}</p>
                 ) : (
-                  <>
-                    <Cpu size={12} /> Rule-based engine
-                  </>
+                  <div className="cw-chat-markdown">
+                    <Markdown text={msg.text} />
+                  </div>
                 )}
-              </span>
-              {result.architecture?.provider && (
-                <span className="cw-badge cw-badge-success">
-                  Recommended stack: {result.architecture.provider}
-                </span>
-              )}
-            </div>
 
-            <div className="cw-ai-action-buttons">
-              <button
-                type="button"
-                className="cw-button cw-primary"
-                onClick={() => onFineTune?.(result.requirements)}
-              >
-                <SlidersHorizontal size={15} /> Fine-tune in Recommender
-              </button>
-              <button
-                type="button"
-                className="cw-button cw-outline"
-                onClick={handleDownloadTerraform}
-                disabled={exportingTf}
-              >
-                <Download size={15} />
-                {exportingTf
-                  ? "Exporting…"
-                  : `Download Terraform (${result.architecture?.provider || "Top match"})`}
-              </button>
-            </div>
-          </div>
+                {/* Starter chips on welcome message when conversation hasn't started */}
+                {msg.id === "welcome" && messages.length === 1 && (
+                  <div className="cw-chat-chips">
+                    {STARTER_PROMPTS.map((example) => (
+                      <button
+                        key={example}
+                        type="button"
+                        className="cw-chat-chip"
+                        onClick={() => sendMessage(example)}
+                        disabled={loading}
+                      >
+                        {example}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
-          {/* Detected requirements & assumptions */}
-          <section className="cw-panel cw-form">
-            <SectionHeading
-              title="Detected requirements"
-              description="Parameters inferred from your description."
-            />
+                {/* Rich architecture payload inside assistant reply */}
+                {res && (
+                  <div className="cw-chat-card-stack">
+                    {/* Detected requirements pills */}
+                    <div className="cw-ai-chips-row">
+                      {req.workload && (
+                        <span className="cw-chip">{req.workload}</span>
+                      )}
+                      {req.budget != null && (
+                        <span className="cw-chip">
+                          Budget: {formatUSD(req.budget)}/mo
+                        </span>
+                      )}
+                      {req.cpu != null && (
+                        <span className="cw-chip cw-chip-muted">
+                          {req.cpu} vCPU · {req.ram} GB RAM
+                        </span>
+                      )}
+                      {req.storage != null && (
+                        <span className="cw-chip cw-chip-muted">
+                          {req.storage} GB Storage
+                        </span>
+                      )}
+                      {req.region && (
+                        <span className="cw-chip cw-chip-muted">{req.region}</span>
+                      )}
+                      {req.commitment && (
+                        <span className="cw-chip cw-chip-muted">{req.commitment}</span>
+                      )}
+                    </div>
 
-            <div className="cw-ai-chips-row">
-              {req.workload && <span className="cw-chip">Workload: {req.workload}</span>}
-              {req.budget != null && (
-                <span className="cw-chip">Budget: {formatUSD(req.budget)}/mo</span>
-              )}
-              {req.cpu != null && <span className="cw-chip cw-chip-muted">{req.cpu} vCPU</span>}
-              {req.ram != null && <span className="cw-chip cw-chip-muted">{req.ram} GB RAM</span>}
-              {req.storage != null && (
-                <span className="cw-chip cw-chip-muted">{req.storage} GB Storage</span>
-              )}
-              {req.traffic && <span className="cw-chip cw-chip-muted">Traffic: {req.traffic}</span>}
-              {req.priority && (
-                <span className="cw-chip cw-chip-muted">Priority: {req.priority}</span>
-              )}
-              {req.region && <span className="cw-chip cw-chip-muted">Region: {req.region}</span>}
-              {req.commitment && (
-                <span className="cw-chip cw-chip-muted">Plan: {req.commitment}</span>
-              )}
-            </div>
+                    {/* Top 3 Cloud Providers */}
+                    {topThree.length > 0 && (
+                      <div className="cw-chat-providers">
+                        {topThree.map((p, rankIdx) => (
+                          <div
+                            key={p.id}
+                            className={`cw-chat-provider-card ${
+                              rankIdx === 0 ? "is-best" : ""
+                            }`}
+                          >
+                            <div className="cw-chat-provider-top">
+                              <span className="cw-chat-rank">
+                                {rankIdx === 0 ? "★ Best Match" : `#${rankIdx + 1}`}
+                              </span>
+                              <span className="cw-chat-score">{p.score}/100</span>
+                            </div>
+                            <h4>{p.provider}</h4>
+                            <p className="cw-chat-service">{p.service}</p>
+                            <div className="cw-chat-price">
+                              {formatUSD(p.monthly_cost)} <span>/mo</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
 
-            {Array.isArray(result.assumptions) && result.assumptions.length > 0 && (
-              <div>
-                <strong style={{ fontSize: 13 }}>Assumptions</strong>
-                <ul className="cw-ai-assumptions">
-                  {result.assumptions.map((item, idx) => (
-                    <li key={idx}>{item}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </section>
+                    {/* Architecture Components Flow */}
+                    {components.length > 0 && (
+                      <div className="cw-chat-layers">
+                        <span className="cw-chat-section-label">
+                          Proposed {res.architecture?.provider || "Cloud"} Architecture
+                        </span>
+                        <div className="cw-chat-layer-grid">
+                          {components.map((comp, cIdx) => (
+                            <div key={cIdx} className="cw-chat-layer-item">
+                              <span className="cw-chat-layer-tag">{comp.layer}</span>
+                              <strong>{comp.service}</strong>
+                              <small>{comp.purpose}</small>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
-          {/* Narrative */}
-          {result.narrative && (
-            <section className="cw-panel cw-form">
-              <SectionHeading
-                title="Architectural rationale"
-                description="Why this stack and provider fit your workload."
-              />
-              <Markdown text={result.narrative} />
-            </section>
-          )}
+                    {/* Action Bar */}
+                    <div className="cw-chat-actions">
+                      <button
+                        type="button"
+                        className="cw-button cw-primary cw-btn-sm"
+                        onClick={() => onFineTune?.(res.requirements)}
+                      >
+                        <SlidersHorizontal size={14} /> Fine-tune in Recommender
+                      </button>
+                      <button
+                        type="button"
+                        className="cw-button cw-outline cw-btn-sm"
+                        onClick={() => handleDownloadTerraform(msg.id, res)}
+                        disabled={exportingId === msg.id}
+                      >
+                        <Download size={14} />
+                        {exportingId === msg.id ? "Exporting…" : "Download Terraform"}
+                      </button>
+                      {res.architecture?.mermaid && (
+                        <button
+                          type="button"
+                          className="cw-button cw-outline cw-btn-sm"
+                          onClick={() =>
+                            handleCopyMermaid(msg.id, res.architecture.mermaid)
+                          }
+                        >
+                          {copiedId === msg.id ? (
+                            <Check size={14} />
+                          ) : (
+                            <Copy size={14} />
+                          )}
+                          {copiedId === msg.id ? "Copied" : "Copy Diagram"}
+                        </button>
+                      )}
+                    </div>
 
-          {/* Architecture layered component flow */}
-          {components.length > 0 && (
-            <section className="cw-panel cw-form">
-              <SectionHeading
-                title={`Proposed ${result.architecture?.provider || "Cloud"} architecture`}
-                description="Layered components from entry point to data and observability."
-              />
-
-              <div className="cw-arch-flow">
-                {components.map((comp, idx) => (
-                  <div className="cw-arch-step" key={`${comp.layer}-${comp.service}-${idx}`}>
-                    <article className="cw-arch-card">
-                      <span className="cw-arch-layer">{comp.layer}</span>
-                      <strong>{comp.service}</strong>
-                      <p>{comp.purpose}</p>
-                    </article>
-                    {idx < components.length - 1 && (
-                      <span className="cw-arch-arrow" aria-hidden="true">
-                        <ArrowRight size={18} />
-                      </span>
+                    {/* Contextual Follow-up Chips on latest reply */}
+                    {isLatestAssistant && (
+                      <div className="cw-chat-followups">
+                        <span>Refine this design:</span>
+                        <div className="cw-chat-chips">
+                          {FOLLOWUP_CHIPS.map((chip) => (
+                            <button
+                              key={chip}
+                              type="button"
+                              className="cw-chat-chip is-followup"
+                              onClick={() => sendMessage(chip)}
+                              disabled={loading}
+                            >
+                              {chip}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                     )}
                   </div>
-                ))}
+                )}
               </div>
+            </div>
+          );
+        })}
 
-              {result.architecture?.mermaid && (
-                <details className="cw-mermaid-details">
-                  <summary>
-                    <span>Diagram source (Mermaid)</span>
-                    <ChevronDown size={16} />
-                  </summary>
-                  <div className="cw-mermaid-head">
-                    <span className="cw-muted" style={{ fontSize: 12 }}>
-                      Paste into mermaid.live or GitHub Markdown to render.
-                    </span>
-                    <button
-                      type="button"
-                      className="cw-button cw-outline cw-btn-sm"
-                      onClick={handleCopyMermaid}
-                    >
-                      {copiedMermaid ? <Check size={14} /> : <Copy size={14} />}
-                      {copiedMermaid ? "Copied" : "Copy Mermaid"}
-                    </button>
-                  </div>
-                  <pre className="cw-mermaid-pre">{result.architecture.mermaid}</pre>
-                </details>
-              )}
-            </section>
-          )}
+        {loading && (
+          <div className="cw-chat-row is-assistant">
+            <div className="cw-chat-avatar is-assistant">
+              <Bot size={16} />
+            </div>
+            <div className="cw-chat-bubble is-assistant cw-chat-typing">
+              <span className="cw-typing-dots" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+              <span>Designing your cloud architecture &amp; pricing all 8 clouds…</span>
+            </div>
+          </div>
+        )}
 
-          {/* Top 3 mini cards */}
-          {topThree.length > 0 && (
-            <section className="cw-panel cw-form">
-              <SectionHeading
-                title="Top 3 provider matches"
-                description="Ranked by overall fit for the inferred requirements."
-              />
+        <div ref={threadEndRef} />
+      </div>
 
-              <div className="cw-ai-top3-grid">
-                {topThree.map((item, idx) => (
-                  <article
-                    key={item.id || item.provider}
-                    className={`cw-ai-mini-card ${idx === 0 ? "is-best" : ""}`}
-                  >
-                    <div className="cw-ai-mini-top">
-                      <span
-                        className={`cw-badge ${
-                          idx === 0 ? "cw-badge-success" : "cw-badge-info"
-                        }`}
-                      >
-                        #{item.rank || idx + 1}{" "}
-                        {idx === 0 ? "Best Match" : "Alternative"}
-                      </span>
-                      <strong>
-                        {item.score}/{item.score_out_of || 100}
-                      </strong>
-                    </div>
-
-                    <h4>{item.provider}</h4>
-                    <p className="cw-ai-mini-service">{item.service}</p>
-
-                    <div className="cw-ai-mini-cost">
-                      <strong>{formatUSD(item.monthly_cost)}</strong>
-                      <span>
-                        /month ·{" "}
-                        {item.within_budget ? "Within budget" : "Over budget"}
-                      </span>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
-      )}
-    </>
+      {/* Chat Composer */}
+      <form className="cw-chat-composer" onSubmit={handleFormSubmit}>
+        <textarea
+          ref={inputRef}
+          className="cw-chat-input"
+          rows={1}
+          placeholder="Ask AI Cloud Architect… (e.g. 'SaaS app for 20k users in India, budget $200/mo' or 'make it cheaper')"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={handleKeyDown}
+          maxLength={2000}
+          disabled={loading}
+        />
+        <button
+          type="submit"
+          className="cw-chat-send"
+          disabled={loading || !input.trim()}
+          aria-label="Send message"
+        >
+          <Send size={17} />
+          <span>Send</span>
+        </button>
+      </form>
+    </div>
   );
 }
