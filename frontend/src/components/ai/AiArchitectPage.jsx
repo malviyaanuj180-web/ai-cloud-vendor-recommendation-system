@@ -14,8 +14,10 @@ import {
 import {
   aiArchitect,
   aiStatus,
+  clearAiChatHistory,
   downloadText,
   exportTerraform,
+  getAiChatHistory,
 } from "../../api/client.js";
 import { formatUSD } from "../../lib/format.js";
 import { Markdown } from "../../utils/markdown.jsx";
@@ -73,16 +75,7 @@ export default function AiArchitectPage({
   onRunComplete,
   onToast,
 }) {
-  const storageKey = `cloudwiseAiChat:${userKey}`;
-  const [messages, setMessages] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
-      if (Array.isArray(saved) && saved.length > 0) return saved;
-    } catch {
-      // ignore storage read errors
-    }
-    return [createWelcomeMessage()];
-  });
+  const [messages, setMessages] = useState(() => [createWelcomeMessage()]);
   const [input, setInput] = useState("");
   const [status, setStatus] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -92,14 +85,39 @@ export default function AiArchitectPage({
   const threadEndRef = useRef(null);
   const inputRef = useRef(null);
 
+  // Load real persisted chat messages from MySQL database on mount / user switch
   useEffect(() => {
-    try {
-      // Persist latest 16 messages per user so chat survives refresh/tab switch
-      localStorage.setItem(storageKey, JSON.stringify(messages.slice(-16)));
-    } catch {
-      // ignore quota errors
-    }
-  }, [messages, storageKey]);
+    let cancelled = false;
+    getAiChatHistory()
+      .then((rows) => {
+        if (cancelled) return;
+        if (Array.isArray(rows) && rows.length > 0) {
+          setMessages([
+            createWelcomeMessage(),
+            ...rows.map((row) => ({
+              id: `db-${row.id}`,
+              role: row.role,
+              timestamp: row.created_at
+                ? new Date(row.created_at).toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })
+                : "",
+              text: row.content,
+              result: row.result || null,
+            })),
+          ]);
+        } else {
+          setMessages([createWelcomeMessage()]);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setMessages([createWelcomeMessage()]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userKey]);
 
   useEffect(() => {
     threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -197,15 +215,14 @@ export default function AiArchitectPage({
     }
   }
 
-  function handleNewChat() {
-    const fresh = [createWelcomeMessage()];
-    setMessages(fresh);
-    setInput("");
+  async function handleNewChat() {
     try {
-      localStorage.removeItem(storageKey);
+      await clearAiChatHistory();
     } catch {
-      // ignore
+      // ignore if unauthenticated
     }
+    setMessages([createWelcomeMessage()]);
+    setInput("");
     onToast?.("Started a fresh AI Architect conversation.");
   }
 

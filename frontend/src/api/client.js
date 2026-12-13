@@ -157,8 +157,11 @@ export const deleteAccount = (password) =>
     responseType: "none",
   });
 
-// Catalog
+// Catalog & Live Pricing Sync
 export const getProviders = () => request("/api/providers");
+export const getProviderPricingTable = () => request("/api/providers/pricing-table");
+export const syncLivePricing = () =>
+  request("/api/providers/sync", { method: "POST" });
 export const getOptions = () => request("/api/meta/options");
 export const getCurrencies = () => request("/api/meta/currencies");
 export const health = () => request("/api/health");
@@ -168,7 +171,31 @@ export const recommend = (payload, opts = {}) =>
   request("/api/recommendations", { method: "POST", body: payload, auth: "optional", ...opts });
 
 export const costEstimate = (payload) =>
-  request("/api/cost-estimate", { method: "POST", body: payload });
+  request("/api/cost-estimate", { method: "POST", body: payload, auth: "optional" });
+
+export const getCostEstimateHistory = () =>
+  request("/api/cost-estimate/history", { auth: "required" });
+
+// Saved recommendations (DB-backed)
+export const getSavedRecommendations = () =>
+  request("/api/saved", { auth: "required" });
+
+export const saveRecommendationApi = (payload) =>
+  request("/api/saved", { method: "POST", body: payload, auth: "required" });
+
+export const deleteSavedRecommendationApi = (id) =>
+  request(`/api/saved/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    auth: "required",
+    responseType: "none",
+  });
+
+// AI chat history (DB-backed)
+export const getAiChatHistory = () =>
+  request("/api/ai/chat", { auth: "required" });
+
+export const clearAiChatHistory = () =>
+  request("/api/ai/chat", { method: "DELETE", auth: "required", responseType: "none" });
 
 // FinOps Lab (Multi-Cloud Split-Stack & Bill-Shock Simulator)
 export const optimizeSplitStack = (payload) =>

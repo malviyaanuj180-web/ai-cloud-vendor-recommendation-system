@@ -172,8 +172,9 @@ class ApiIntegrationTest {
         mockMvc.perform(delete("/api/history/" + historyId).header("Authorization", "Bearer " + tokenB))
                 .andExpect(status().isNotFound());
 
-        // 6. Cost estimate
+        // 6. Cost estimate (authenticated -> saved into cost_estimates table)
         mockMvc.perform(post("/api/cost-estimate")
+                        .header("Authorization", "Bearer " + tokenA)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"provider":"AWS","cpu":2,"ram":4,"instances":2,"hours_per_day":24,"storage":100,"database_storage":50,"outbound_gb":200,"commitment":"1-year"}
@@ -182,7 +183,32 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.provider").value("aws"))
                 .andExpect(jsonPath("$.breakdown.discount", lessThan(0.0)));
 
-        // 7. AI Architect
+        mockMvc.perform(get("/api/cost-estimate/history").header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].provider_id").value("aws"));
+
+        // 6b. Saved recommendations (DB-backed) & cloud_providers pricing table
+        MvcResult savedRes = mockMvc.perform(post("/api/saved")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"provider_id":"gcp","provider_name":"Google Cloud","service":"Vertex AI","workload":"Machine Learning","monthly_cost_usd":412.5,"score":87,"budget":500,"cpu":4,"ram":16,"storage":250,"traffic":"High","priority":"Performance","region":"India","commitment":"1-year"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.provider_id").value("gcp"))
+                .andReturn();
+        long savedId = mapper.readTree(savedRes.getResponse().getContentAsString()).get("id").asLong();
+
+        mockMvc.perform(get("/api/saved").header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)));
+
+        mockMvc.perform(get("/api/providers/pricing-table"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(8)));
+
+        // 7. AI Architect (authenticated -> persisted into ai_chat_messages table)
         mockMvc.perform(post("/api/ai/architect")
                         .header("Authorization", "Bearer " + tokenA)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -193,6 +219,16 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.source").value("rules"))
                 .andExpect(jsonPath("$.architecture.components", not(empty())))
                 .andExpect(jsonPath("$.recommendation.results", hasSize(8)));
+
+        mockMvc.perform(get("/api/ai/chat").header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].role").value("user"))
+                .andExpect(jsonPath("$[1].role").value("assistant"));
+
+        // Ensure delete saved works cleanly
+        mockMvc.perform(delete("/api/saved/" + savedId).header("Authorization", "Bearer " + tokenA))
+                .andExpect(status().isNoContent());
 
         // 8. Exports
         mockMvc.perform(post("/api/export/terraform")

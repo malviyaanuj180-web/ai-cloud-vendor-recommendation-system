@@ -8,6 +8,9 @@ import com.cloudrecommendation.entity.User;
 import com.cloudrecommendation.history.RecommendationRunRepository;
 import com.cloudrecommendation.repository.UserRepository;
 import com.cloudrecommendation.security.JwtService;
+import com.cloudrecommendation.userdata.AiChatMessageRepository;
+import com.cloudrecommendation.userdata.CostEstimateRecordRepository;
+import com.cloudrecommendation.userdata.SavedRecommendationRepository;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -24,6 +27,9 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final RecommendationRunRepository recommendationRunRepository;
+    private final SavedRecommendationRepository savedRecommendationRepository;
+    private final AiChatMessageRepository aiChatMessageRepository;
+    private final CostEstimateRecordRepository costEstimateRecordRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final UserDetailsService userDetailsService;
@@ -32,6 +38,9 @@ public class AuthService {
     public AuthService(
             UserRepository userRepository,
             RecommendationRunRepository recommendationRunRepository,
+            SavedRecommendationRepository savedRecommendationRepository,
+            AiChatMessageRepository aiChatMessageRepository,
+            CostEstimateRecordRepository costEstimateRecordRepository,
             PasswordEncoder passwordEncoder,
             AuthenticationManager authenticationManager,
             UserDetailsService userDetailsService,
@@ -39,6 +48,9 @@ public class AuthService {
 
         this.userRepository = userRepository;
         this.recommendationRunRepository = recommendationRunRepository;
+        this.savedRecommendationRepository = savedRecommendationRepository;
+        this.aiChatMessageRepository = aiChatMessageRepository;
+        this.costEstimateRecordRepository = costEstimateRecordRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.userDetailsService = userDetailsService;
@@ -125,6 +137,9 @@ public class AuthService {
         }
 
         recommendationRunRepository.deleteAllForUser(user.getId());
+        savedRecommendationRepository.deleteAllForUser(user.getId());
+        aiChatMessageRepository.deleteAllForUser(user.getId());
+        costEstimateRecordRepository.deleteAllForUser(user.getId());
         userRepository.delete(user);
     }
 }

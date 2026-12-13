@@ -20,9 +20,13 @@ import {
 import {
   clearSession,
   deleteAccount,
+  deleteSavedRecommendationApi,
   getCurrencies,
   getOptions,
+  getSavedRecommendations,
   recommend,
+  saveRecommendationApi,
+  syncLivePricing,
 } from "../api/client.js";
 import {
   DEFAULT_OPTIONS,
@@ -91,13 +95,8 @@ export default function Dashboard({ user, onLogout }) {
   const savedStorageKey = `cloudwiseSaved:${userKey}`;
   const notificationStorageKey = `cloudwiseNotifications_${userKey}`;
 
-  const [saved, setSaved] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(savedStorageKey) || "[]");
-    } catch {
-      return [];
-    }
-  });
+  const [saved, setSaved] = useState([]);
+  const [syncingPrices, setSyncingPrices] = useState(false);
 
   const [notifications, setNotifications] = useState(() => {
     try {
@@ -107,23 +106,50 @@ export default function Dashboard({ user, onLogout }) {
     }
   });
 
-  // Reload per-user saved items and notifications if the signed-in user changes
+  // Load saved recommendations from MySQL/backend database
   useEffect(() => {
-    try {
-      setSaved(JSON.parse(localStorage.getItem(savedStorageKey) || "[]"));
-    } catch {
-      setSaved([]);
-    }
+    let cancelled = false;
+    getSavedRecommendations()
+      .then((rows) => {
+        if (cancelled || !Array.isArray(rows)) return;
+        setSaved(
+          rows.map((r) => ({
+            id: r.id,
+            name: r.provider_name,
+            date: r.created_at
+              ? new Date(r.created_at).toLocaleDateString()
+              : new Date().toLocaleDateString(),
+            details: {
+              id: r.provider_id,
+              provider: r.provider_name,
+              service: r.service,
+              workload: r.workload,
+              monthly_cost: r.monthly_cost_usd,
+              score: r.score,
+              budget: r.budget,
+              cpu: r.cpu,
+              ram: r.ram,
+              storage: r.storage,
+              traffic: r.traffic,
+              priority: r.priority,
+              region: r.region,
+              commitment: r.commitment,
+            },
+          }))
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setSaved([]);
+      });
     try {
       setNotifications(JSON.parse(localStorage.getItem(notificationStorageKey) || "[]"));
     } catch {
       setNotifications([]);
     }
-  }, [savedStorageKey, notificationStorageKey]);
-
-  useEffect(() => {
-    localStorage.setItem(savedStorageKey, JSON.stringify(saved));
-  }, [saved, savedStorageKey]);
+    return () => {
+      cancelled = true;
+    };
+  }, [userKey, notificationStorageKey]);
 
   useEffect(() => {
     localStorage.setItem(notificationStorageKey, JSON.stringify(notifications));
@@ -295,44 +321,81 @@ export default function Dashboard({ user, onLogout }) {
         entry.details?.workload === (item.workload || recForm.workload)
     );
 
-  const handleSaveToggle = (item) => {
+  const handleSaveToggle = async (item) => {
     const enriched = {
       ...item,
       workload: item.workload || recForm.workload,
     };
 
-    if (isRecommendationSaved(enriched)) {
-      setSaved((prev) =>
-        prev.filter(
-          (entry) =>
-            !(
-              entry.details?.provider === enriched.provider &&
-              entry.details?.service === enriched.service &&
-              entry.details?.workload === enriched.workload
-            )
-        )
-      );
-      showToast(`Removed ${enriched.provider} from saved`);
+    const existing = saved.find(
+      (entry) =>
+        entry.details?.provider === enriched.provider &&
+        entry.details?.service === enriched.service &&
+        entry.details?.workload === enriched.workload
+    );
+
+    if (existing) {
+      try {
+        await deleteSavedRecommendationApi(existing.id);
+        setSaved((prev) => prev.filter((entry) => entry.id !== existing.id));
+        showToast(`Removed ${enriched.provider} from saved`);
+      } catch (err) {
+        showToast(err?.message || "Failed to remove saved item.");
+      }
       return;
     }
 
     const name = enriched.provider || enriched.provider_name || enriched.name || "Cloud option";
-    setSaved((old) => [
-      {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-        name,
-        details: enriched,
-        date: new Date().toLocaleDateString(),
-      },
-      ...old,
-    ]);
+    try {
+      const created = await saveRecommendationApi({
+        provider_id: enriched.id || name.toLowerCase().replace(/\s+/g, "-"),
+        provider_name: name,
+        service: enriched.service || "Compute",
+        workload: enriched.workload || "Web Application",
+        monthly_cost_usd: Number(enriched.monthly_cost ?? 0),
+        score: Number(enriched.score ?? 0),
+        budget: Number(recForm.budget || 300),
+        cpu: Number(recForm.cpu || 4),
+        ram: Number(recForm.ram || 16),
+        storage: Number(recForm.storage || 100),
+        traffic: recForm.traffic || "Medium",
+        priority: recForm.priority || "Balanced",
+        region: recForm.region || "Global",
+        commitment: recForm.commitment || "On-demand",
+      });
+      setSaved((old) => [
+        {
+          id: created.id,
+          name: created.provider_name,
+          details: enriched,
+          date: created.created_at
+            ? new Date(created.created_at).toLocaleDateString()
+            : new Date().toLocaleDateString(),
+        },
+        ...old,
+      ]);
 
-    addNotification({
-      type: "saved",
-      title: "Recommendation saved",
-      message: `${name} has been added to your saved recommendations.`,
-    });
-    showToast(`Saved ${name}`);
+      addNotification({
+        type: "saved",
+        title: "Recommendation saved",
+        message: `${name} has been saved to your database account.`,
+      });
+      showToast(`Saved ${name} to database`);
+    } catch (err) {
+      showToast(err?.message || "Failed to save recommendation.");
+    }
+  };
+
+  const handleSyncLivePrices = async () => {
+    setSyncingPrices(true);
+    try {
+      const res = await syncLivePricing();
+      showToast(res?.message || "Synced live cloud prices.");
+    } catch (err) {
+      showToast(err?.message || "Unable to sync live prices right now.");
+    } finally {
+      setSyncingPrices(false);
+    }
   };
 
   const markAllNotificationsRead = () => {
@@ -719,7 +782,17 @@ export default function Dashboard({ user, onLogout }) {
             <>
               <PageHeading
                 title="Compare providers"
-                description="Explore common cloud services offered by the major platforms."
+                description="Verified catalog stored in MySQL with live real-time pricing sync from Microsoft Azure Retail Prices API."
+                action={
+                  <button
+                    type="button"
+                    className="cw-button cw-primary cw-btn-sm"
+                    onClick={handleSyncLivePrices}
+                    disabled={syncingPrices}
+                  >
+                    {syncingPrices ? "Syncing live prices…" : "↻ Sync Live Azure Prices"}
+                  </button>
+                }
               />
 
               <div className="cw-provider-grid">
@@ -829,7 +902,7 @@ export default function Dashboard({ user, onLogout }) {
               <PageHeading
                 eyebrow="YOUR COLLECTION"
                 title="Saved recommendations"
-                description={`Review cloud options saved for ${user?.email || "your account"} in this browser.`}
+                description={`Review cloud options saved in the database for ${user?.email || "your account"}.`}
               />
 
               {saved.length === 0 ? (
@@ -870,9 +943,15 @@ export default function Dashboard({ user, onLogout }) {
                         <button
                           type="button"
                           className="cw-button cw-outline cw-btn-sm"
-                          onClick={() =>
-                            setSaved((old) => old.filter((item) => item.id !== entry.id))
-                          }
+                          onClick={async () => {
+                            try {
+                              await deleteSavedRecommendationApi(entry.id);
+                              setSaved((old) => old.filter((item) => item.id !== entry.id));
+                              showToast(`Removed ${entry.name}`);
+                            } catch (err) {
+                              showToast(err?.message || "Failed to remove saved item.");
+                            }
+                          }}
                         >
                           Remove
                         </button>
@@ -883,7 +962,7 @@ export default function Dashboard({ user, onLogout }) {
               )}
 
               <p className="cw-muted" style={{ marginTop: 14 }}>
-                Saved bookmarks are keyed to your account email in this browser.
+                Saved recommendations are stored directly in your CloudWise database account.
               </p>
             </>
           )}

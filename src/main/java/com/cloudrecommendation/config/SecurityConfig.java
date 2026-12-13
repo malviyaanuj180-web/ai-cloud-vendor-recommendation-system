@@ -82,8 +82,15 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
                         .requestMatchers(
+                                "/api/auth/me",
+                                "/api/history/**",
+                                "/api/saved/**",
+                                "/api/ai/chat",
+                                "/api/cost-estimate/history").authenticated()
+                        .requestMatchers(
                                 "/api/health",
                                 "/api/providers",
+                                "/api/providers/**",
                                 "/api/meta/**",
                                 "/api/recommendations",
                                 "/api/cost-estimate",
@@ -95,7 +102,6 @@ public class SecurityConfig {
                                 "/swagger-ui.html",
                                 "/v3/api-docs/**",
                                 "/h2-console/**").permitAll()
-                        .requestMatchers("/api/auth/me", "/api/history/**").authenticated()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 

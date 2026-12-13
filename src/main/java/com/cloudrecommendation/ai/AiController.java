@@ -4,6 +4,7 @@ import com.cloudrecommendation.ai.AiDtos.ArchitectRequest;
 import com.cloudrecommendation.ai.AiDtos.ArchitectResponse;
 import com.cloudrecommendation.ai.AiDtos.StatusResponse;
 import com.cloudrecommendation.history.HistoryService;
+import com.cloudrecommendation.userdata.UserDataService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -33,15 +34,18 @@ public class AiController {
 
     private final AiArchitectService aiService;
     private final HistoryService historyService;
+    private final UserDataService userDataService;
     private final int maxRequestsPerMinute;
     private final Map<String, Deque<Long>> rateBuckets = new ConcurrentHashMap<>();
 
     public AiController(
             AiArchitectService aiService,
             HistoryService historyService,
+            UserDataService userDataService,
             @Value("${app.ai.rate-limit-per-minute:20}") int maxRequestsPerMinute) {
         this.aiService = aiService;
         this.historyService = historyService;
+        this.userDataService = userDataService;
         this.maxRequestsPerMinute = maxRequestsPerMinute;
     }
 
@@ -59,10 +63,9 @@ public class AiController {
             HttpServletRequest httpRequest) {
         enforceRateLimit(clientKey(principal, httpRequest));
         ArchitectResponse response = aiService.architect(request.prompt());
-        historyService.record(
-                Optional.ofNullable(principal).map(UserDetails::getUsername),
-                response.recommendation(),
-                "ai");
+        Optional<String> emailOpt = Optional.ofNullable(principal).map(UserDetails::getUsername);
+        historyService.record(emailOpt, response.recommendation(), "ai");
+        userDataService.recordAiChatTurn(emailOpt, request.prompt(), response);
         return response;
     }
 

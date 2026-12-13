@@ -7,6 +7,7 @@ import com.cloudrecommendation.recommendation.CostEstimateService.CostEstimateRe
 import com.cloudrecommendation.recommendation.RecommendationEngine;
 import com.cloudrecommendation.recommendation.RecommendationRequest;
 import com.cloudrecommendation.recommendation.RecommendationResponse;
+import com.cloudrecommendation.userdata.UserDataService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -25,14 +26,17 @@ public class RecommendationController {
     private final RecommendationEngine engine;
     private final CostEstimateService costEstimateService;
     private final HistoryService historyService;
+    private final UserDataService userDataService;
 
     public RecommendationController(
             RecommendationEngine engine,
             CostEstimateService costEstimateService,
-            HistoryService historyService) {
+            HistoryService historyService,
+            UserDataService userDataService) {
         this.engine = engine;
         this.costEstimateService = costEstimateService;
         this.historyService = historyService;
+        this.userDataService = userDataService;
     }
 
     @PostMapping("/api/recommendations")
@@ -50,7 +54,14 @@ public class RecommendationController {
 
     @PostMapping("/api/cost-estimate")
     @Operation(summary = "Estimate monthly and annual cloud cost for a single provider")
-    public CostEstimateResponse estimateCost(@Valid @RequestBody CostEstimateRequest request) {
-        return costEstimateService.estimate(request);
+    public CostEstimateResponse estimateCost(
+            @Valid @RequestBody CostEstimateRequest request,
+            @AuthenticationPrincipal UserDetails principal) {
+        CostEstimateResponse response = costEstimateService.estimate(request);
+        userDataService.recordCostEstimate(
+                Optional.ofNullable(principal).map(UserDetails::getUsername),
+                request,
+                response);
+        return response;
     }
 }
