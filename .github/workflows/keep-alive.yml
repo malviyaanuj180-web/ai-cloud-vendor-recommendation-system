@@ -1,9 +1,7 @@
 name: Keep Backend Warm
 
 on:
-  schedule:
-    # Ping Render every 10 minutes so the free-tier backend stays awake
-    - cron: "*/10 * * * *"
+  # Trigger manually before demos from GitHub Actions tab (avoids 24/7 cron 429/Gmail spam)
   workflow_dispatch:
 
 jobs:
@@ -12,5 +10,7 @@ jobs:
     steps:
       - name: Ping CloudWise health endpoint
         run: |
-          curl -fsS --max-time 60 https://ai-cloud-vendor-recommendation-system.onrender.com/api/health
+          status=$(curl -sS -o /tmp/health.txt -w "%{http_code}" --max-time 60 https://ai-cloud-vendor-recommendation-system.onrender.com/api/health || echo "000")
+          echo "HTTP $status"
+          cat /tmp/health.txt || true
           echo ""
