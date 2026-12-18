@@ -13,9 +13,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Loads the versioned provider catalogue once at startup and exposes lookups.
+ * Supports thread-safe live rate overrides pushed by {@link LivePricingSyncService}.
  */
 @Component
 public class ProviderCatalog {
@@ -29,6 +31,7 @@ public class ProviderCatalog {
     }
 
     private final CatalogData data;
+    private final Map<String, ProviderProfile> liveOverrides = new ConcurrentHashMap<>();
 
     public ProviderCatalog() {
         this("catalog/providers.json");
@@ -49,7 +52,42 @@ public class ProviderCatalog {
     }
 
     public List<ProviderProfile> providers() {
-        return data.providers();
+        if (liveOverrides.isEmpty()) {
+            return data.providers();
+        }
+        return data.providers().stream()
+                .map(p -> liveOverrides.getOrDefault(p.id(), p))
+                .toList();
+    }
+
+    /**
+     * Applies live-synced compute and RAM hourly rates (e.g., from Microsoft Azure Retail Prices API)
+     * so all subsequent recommendations, cost estimates, and FinOps simulations use real-time rates.
+     */
+    public void updateLiveComputeRates(String providerId, double vcpuHour, double gbRamHour) {
+        if (providerId == null || vcpuHour <= 0 || gbRamHour <= 0) {
+            return;
+        }
+        data.providers().stream()
+                .filter(p -> p.id().equalsIgnoreCase(providerId))
+                .findFirst()
+                .ifPresent(base -> {
+                    ProviderProfile.Rates r = base.rates();
+                    ProviderProfile.Rates updatedRates = new ProviderProfile.Rates(
+                            vcpuHour,
+                            gbRamHour,
+                            r.storageGbMonth(),
+                            r.objectStorageGbMonth(),
+                            r.managedDbGbMonth(),
+                            r.egressGb(),
+                            r.freeEgressGb(),
+                            r.acceleratorMultiplier());
+                    liveOverrides.put(base.id(), new ProviderProfile(
+                            base.id(), base.name(), base.shortName(), base.color(),
+                            base.website(), base.description(), base.freeTier(), base.baseMonthly(),
+                            updatedRates, base.discounts(), base.ratings(), base.regionsTotal(),
+                            base.regions(), base.services(), base.pros(), base.cons()));
+                });
     }
 
     public String version() {
@@ -78,7 +116,7 @@ public class ProviderCatalog {
             return Optional.empty();
         }
         String key = idOrName.trim().toLowerCase(Locale.ROOT);
-        return data.providers().stream()
+        return providers().stream()
                 .filter(p -> p.id().equals(key)
                         || p.name().toLowerCase(Locale.ROOT).equals(key)
                         || p.shortName().toLowerCase(Locale.ROOT).equals(key)

@@ -16,6 +16,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Populates the cloud_providers table from verified published catalog rates on startup,
@@ -62,6 +63,15 @@ public class LivePricingSyncService implements ApplicationRunner {
     @Transactional
     public void run(ApplicationArguments args) {
         ensureSeeded();
+        // Refresh live Azure Retail VM pricing asynchronously on startup so boot never blocks
+        CompletableFuture.runAsync(() -> {
+            try {
+                SyncResult res = syncLiveAzurePricing();
+                log.info("Startup live pricing sync: {}", res.message());
+            } catch (Exception ex) {
+                log.debug("Background Azure live sync skipped: {}", ex.getMessage());
+            }
+        });
     }
 
     @Transactional
@@ -146,6 +156,7 @@ public class LivePricingSyncService implements ApplicationRunner {
                         azure.setLastSyncedAt(now);
                         repo.save(azure);
                     }
+                    catalog.updateLiveComputeRates("azure", vcpuHour, ramHour);
 
                     return new SyncResult(
                             true,

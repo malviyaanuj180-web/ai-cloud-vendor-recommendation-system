@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Bookmark, Sparkles, History, DollarSign } from "lucide-react";
+import { Bookmark, Sparkles, History, DollarSign, RefreshCw, Radio } from "lucide-react";
 import {
   ResponsiveContainer,
   LineChart,
@@ -12,7 +12,12 @@ import {
   CartesianGrid,
   Tooltip,
 } from "recharts";
-import { getHistoryStats } from "../../api/client.js";
+import {
+  getHistoryStats,
+  getProviderPricingTable,
+  syncLivePricing,
+  getCurrencies,
+} from "../../api/client.js";
 import { formatUSD } from "../../lib/format.js";
 import {
   PageHeading,
@@ -29,6 +34,11 @@ export default function OverviewPage({ savedCount, onNavigate, statsRefreshKey }
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const [azurePricing, setAzurePricing] = useState(null);
+  const [fxInfo, setFxInfo] = useState(null);
+  const [syncingLive, setSyncingLive] = useState(false);
+  const [syncNote, setSyncNote] = useState("");
+
   const loadStats = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -42,9 +52,43 @@ export default function OverviewPage({ savedCount, onNavigate, statsRefreshKey }
     }
   }, []);
 
+  const loadLiveFeeds = useCallback(async () => {
+    try {
+      const [rows, fx] = await Promise.all([
+        getProviderPricingTable().catch(() => null),
+        getCurrencies().catch(() => null),
+      ]);
+      if (Array.isArray(rows)) {
+        const az = rows.find((r) => r.id === "azure");
+        if (az) setAzurePricing(az);
+      }
+      if (fx) setFxInfo(fx);
+    } catch {
+      // keep UI clean if offline
+    }
+  }, []);
+
+  const handleSyncLiveAzure = async () => {
+    setSyncingLive(true);
+    setSyncNote("");
+    try {
+      const res = await syncLivePricing();
+      if (Array.isArray(res?.providers)) {
+        const az = res.providers.find((r) => r.id === "azure");
+        if (az) setAzurePricing(az);
+      }
+      setSyncNote(res?.message || "Live Azure retail rates synced.");
+    } catch {
+      setSyncNote("Live sync unavailable right now — using verified catalog.");
+    } finally {
+      setSyncingLive(false);
+    }
+  };
+
   useEffect(() => {
     loadStats();
-  }, [loadStats, statsRefreshKey]);
+    loadLiveFeeds();
+  }, [loadStats, loadLiveFeeds, statsRefreshKey]);
 
   const totalRuns = stats?.total_runs ?? 0;
   const monthlyData = Array.isArray(stats?.monthly_runs) ? stats.monthly_runs : [];
@@ -116,6 +160,66 @@ export default function OverviewPage({ savedCount, onNavigate, statsRefreshKey }
           note="Saved for your account"
         />
       </div>
+
+      {/* LIVE EXTERNAL DATA FEEDS (AZURE RETAIL PRICES + LIVE 8-CURRENCY FX) */}
+      <section
+        className="cloud-insights"
+        style={{
+          marginTop: "16px",
+          padding: "16px 20px",
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "12px",
+        }}
+      >
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "18px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <Radio size={17} style={{ color: "#16a34a" }} />
+            <div>
+              <div style={{ fontSize: "12px", fontWeight: 700, letterSpacing: "0.04em", opacity: 0.72 }}>
+                LIVE MARKET DATA FEEDS
+              </div>
+              <div style={{ fontSize: "13.5px", fontWeight: 600 }}>
+                Azure Retail VM:{" "}
+                {azurePricing
+                  ? `$${Number(azurePricing.vcpuHour ?? azurePricing.vcpu_hour ?? 0.0312).toFixed(4)}/vCPU·hr (${
+                      (azurePricing.pricingSource || azurePricing.pricing_source) === "LIVE_AZURE_RETAIL_API"
+                        ? "LIVE prices.azure.com"
+                        : "Verified Catalog"
+                    })`
+                  : "Loading…"}
+                {"  ·  "}
+                FX:{" "}
+                {fxInfo?.currencies
+                  ? `1 USD = ₹${Number(
+                      fxInfo.currencies.find((c) => c.code === "INR")?.rateFromUsd ??
+                        fxInfo.currencies.find((c) => c.code === "INR")?.rate_from_usd ??
+                        84.5
+                    ).toFixed(2)} INR (${fxInfo.source === "live" ? "LIVE" : "Ref"})`
+                  : "8 currencies ready"}
+              </div>
+              {syncNote && (
+                <div style={{ fontSize: "12px", color: "#15803d", marginTop: "3px" }}>
+                  {syncNote}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="cw-button cw-outline"
+          onClick={handleSyncLiveAzure}
+          disabled={syncingLive}
+          style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}
+        >
+          <RefreshCw size={15} className={syncingLive ? "cw-spin" : ""} />
+          {syncingLive ? "Syncing Azure…" : "Sync Live Azure Prices"}
+        </button>
+      </section>
 
       {/* ANALYTICS FROM REAL HISTORY STATS */}
       <section className="cloud-insights">
