@@ -59,7 +59,9 @@ const translations = {
       getStartedDescription:
         "Start exploring your options with CloudWise.",
       language: "Language",
-costOptimizationDesc: "Compare estimated cloud costs and make smarter budget decisions.",
+      smartRecommendationsDesc: "Rank 8 major cloud providers with explainable 100-point scoring and plain-English AI sizing.",
+      costOptimizationDesc: "Compare estimated cloud costs across 8 currencies and save with Multi-Cloud Split-Stack optimization.",
+      performanceInsightsDesc: "Stress-test 10x viral traffic spikes with Bill-Shock resilience grades (A+ to F) and live charts.",
     },
   },
   hi: {
